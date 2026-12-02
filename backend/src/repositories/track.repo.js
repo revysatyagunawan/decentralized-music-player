@@ -8,6 +8,20 @@ const SELECT_PUBLIC = `
   WHERE deleted_at IS NULL AND visibility = 'public' AND status = 'available'
 `;
 
+function parseDatePublished(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  if (match) {
+    const d = new Date(`${match[1]}T00:00:00Z`);
+    if (!Number.isNaN(d.getTime())) return match[1];
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString().slice(0, 10);
+}
+
 export async function findPublic(limit, offset, sort) {
   const [column, direction] = sort.split(':');
   const allowedCols = ['created_at', 'title'];
@@ -222,12 +236,19 @@ export async function findById(id) {
 }
 
 export async function upsertFromPod(data) {
+  const releasedAt =
+    data.released_at !== undefined
+      ? parseDatePublished(data.released_at)
+      : parseDatePublished(data.datePublished);
+
   const { rows } = await pool.query(
     `INSERT INTO tracks (
        owner_id, owner_webid, pod_resource_url, audio_url, cover_url,
        title, artist_name, description, genre, duration_seconds,
-       musicbrainz_recording_id, isrc_code, status, synced_at, source_updated_at
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'available',now(),now())
+       musicbrainz_recording_id, isrc_code,
+       lyrics, composer, lyricist, producer, released_at,
+       status, synced_at, source_updated_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'available',now(),now())
      ON CONFLICT (pod_resource_url) DO UPDATE SET
        audio_url = EXCLUDED.audio_url,
        cover_url = EXCLUDED.cover_url,
@@ -238,6 +259,11 @@ export async function upsertFromPod(data) {
        duration_seconds = EXCLUDED.duration_seconds,
        musicbrainz_recording_id = EXCLUDED.musicbrainz_recording_id,
        isrc_code = EXCLUDED.isrc_code,
+       lyrics = EXCLUDED.lyrics,
+       composer = EXCLUDED.composer,
+       lyricist = EXCLUDED.lyricist,
+       producer = EXCLUDED.producer,
+       released_at = EXCLUDED.released_at,
        status = 'available',
        synced_at = now(),
        source_updated_at = now(),
@@ -257,6 +283,11 @@ export async function upsertFromPod(data) {
       data.duration_seconds,
       data.musicbrainz_recording_id,
       data.isrc_code,
+      data.lyrics || null,
+      data.composer || null,
+      data.lyricist || null,
+      data.producer || null,
+      releasedAt,
     ],
   );
   return rows[0];

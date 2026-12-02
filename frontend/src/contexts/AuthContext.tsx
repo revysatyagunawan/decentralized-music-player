@@ -21,6 +21,7 @@ interface AuthContextValue {
   isLoading: boolean;
   loginWithIssuer: (issuer: string) => Promise<void>;
   logoutUser: () => Promise<void>;
+  refresh: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -78,8 +79,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
   }, []);
 
+  const refresh = useCallback(async () => {
+    try {
+      const res = await api.get('/api/auth/me');
+      if (res.data?.data) {
+        setUser(res.data.data);
+      }
+    } catch (err) {
+      console.error('Auth refresh failed:', err);
+    }
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ session, user, isLoading, loginWithIssuer, logoutUser }}>
+    <AuthContext.Provider value={{ session, user, isLoading, loginWithIssuer, logoutUser, refresh }}>
       {children}
     </AuthContext.Provider>
   );

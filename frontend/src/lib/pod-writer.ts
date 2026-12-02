@@ -14,9 +14,20 @@ import {
 
 export interface TrackMetadata {
   title: string;
-  artist: string;
   genre?: string;
   durationSeconds: number;
+  description?: string;
+  datePublished?: string;
+  lyrics?: string;
+  isrcCode?: string;
+  composer?: string;
+  lyricist?: string;
+  producer?: string;
+}
+
+export interface PodArtistUser {
+  webid: string;
+  display_name: string;
 }
 
 function slugify(text: string): string {
@@ -37,6 +48,59 @@ function slugify(text: string): string {
  */
 export function getPodRoot(webId: string): string {
   return webId.replace('/profile/card#me', '/');
+}
+
+function nonEmpty(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+/**
+ * Build JSON-LD MusicRecording metadata using user.display_name as byArtist.name.
+ * Optional fields are included only when non-empty.
+ */
+export function buildMetadata(params: {
+  metadataUrl: string;
+  audioUrl: string;
+  coverUrl?: string;
+  meta: TrackMetadata;
+  user: PodArtistUser;
+}) {
+  const { metadataUrl, audioUrl, coverUrl, meta, user } = params;
+  const duration = `PT${Math.floor(meta.durationSeconds / 60)}M${meta.durationSeconds % 60}S`;
+
+  const genre = nonEmpty(meta.genre);
+  const description = nonEmpty(meta.description);
+  const datePublished = nonEmpty(meta.datePublished);
+  const lyrics = nonEmpty(meta.lyrics);
+  const isrcCode = nonEmpty(meta.isrcCode);
+  const composer = nonEmpty(meta.composer);
+  const lyricist = nonEmpty(meta.lyricist);
+  const producer = nonEmpty(meta.producer);
+
+  return {
+    '@context': { '@vocab': 'https://schema.org/' },
+    '@type': 'MusicRecording',
+    '@id': metadataUrl,
+    name: meta.title.trim(),
+    byArtist: {
+      '@id': user.webid,
+      '@type': 'Person',
+      name: user.display_name,
+    },
+    contentUrl: audioUrl,
+    duration,
+    ...(coverUrl && { image: coverUrl }),
+    ...(genre && { genre: [genre] }),
+    ...(description && { description }),
+    ...(datePublished && { datePublished }),
+    ...(lyrics && { lyrics }),
+    ...(isrcCode && { isrcCode }),
+    ...(composer && { composer }),
+    ...(lyricist && { lyricist }),
+    ...(producer && { producer }),
+  };
 }
 
 /**
@@ -111,11 +175,11 @@ async function makePublicRead(resourceUrl: string, fetch: typeof globalThis.fetc
 export async function uploadTrack(
   file: File,
   meta: TrackMetadata,
-  webId: string,
+  user: PodArtistUser,
   fetch: typeof globalThis.fetch,
   coverFile?: File | null,
 ): Promise<string> {
-  const podRoot = getPodRoot(webId);
+  const podRoot = getPodRoot(user.webid);
   const slug = slugify(meta.title);
   const containerUrl = `${podRoot}public/music/${slug}/`;
 
@@ -143,22 +207,13 @@ export async function uploadTrack(
 
   // 4. Build and upload metadata JSON-LD
   const metadataUrl = `${containerUrl}metadata.jsonld`;
-  const duration = `PT${Math.floor(meta.durationSeconds / 60)}M${meta.durationSeconds % 60}S`;
-  const metadata = {
-    '@context': { '@vocab': 'https://schema.org/' },
-    '@type': 'MusicRecording',
-    '@id': metadataUrl,
-    name: meta.title,
-    byArtist: {
-      '@id': webId,
-      '@type': 'Person',
-      name: meta.artist,
-    },
-    contentUrl: audioUrl,
-    duration,
-    ...(coverUrl && { image: coverUrl }),
-    ...(meta.genre && { genre: [meta.genre] }),
-  };
+  const metadata = buildMetadata({
+    metadataUrl,
+    audioUrl,
+    coverUrl,
+    meta,
+    user,
+  });
 
   await overwriteFile(
     metadataUrl,

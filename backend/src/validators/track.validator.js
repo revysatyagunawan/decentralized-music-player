@@ -4,6 +4,20 @@ export const syncSchema = z.object({
   pod_resource_url: z.string().url(),
 });
 
+const personOrText = z.union([
+  z.string().max(200),
+  z.object({
+    name: z.string().max(200),
+  }).passthrough(),
+]);
+
+const lyricsOrText = z.union([
+  z.string().max(20000),
+  z.object({
+    text: z.string().max(20000),
+  }).passthrough(),
+]);
+
 export const metadataSchema = z.object({
   '@context': z.union([z.string(), z.object({}).passthrough()]),
   '@type': z.literal('MusicRecording'),
@@ -19,7 +33,11 @@ export const metadataSchema = z.object({
   description: z.string().max(5000).optional(),
   image: z.string().url().optional(),
   datePublished: z.string().optional(),
+  lyrics: lyricsOrText.optional(),
   isrcCode: z.string().max(12).optional(),
+  composer: personOrText.optional(),
+  lyricist: personOrText.optional(),
+  producer: personOrText.optional(),
   musicbrainzRecordingId: z.string().uuid().optional(),
 });
 

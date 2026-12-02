@@ -14,6 +14,12 @@ function formatDuration(sec: number | null): string {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
+function formatReleaseDate(raw?: string | null): string | null {
+  if (!raw) return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(raw);
+  return match ? match[1] : raw;
+}
+
 export function TrackDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -50,6 +56,12 @@ export function TrackDetailPage() {
 
   const isCurrent = currentTrack?.id === track.id;
   const canPlay = track.stream_allowed && track.audio_url;
+  const releaseDate = formatReleaseDate(track.released_at);
+  const creditEntries = [
+    track.composer ? { label: 'COMPOSER', value: track.composer } : null,
+    track.lyricist ? { label: 'LYRICIST', value: track.lyricist } : null,
+    track.producer ? { label: 'PRODUCER', value: track.producer } : null,
+  ].filter((item): item is { label: string; value: string } => item !== null);
 
   function handlePlay() {
     if (canPlay && track) playTrack(track);
@@ -164,15 +176,33 @@ export function TrackDetailPage() {
 
               <Link
                 to={`/artists/${encodeURIComponent(track.owner_webid)}`}
-                className="text-sm text-zinc-400 hover:text-accent transition-colors mb-4 inline-block"
+                className="text-sm text-zinc-400 hover:text-accent transition-colors mb-33 inline-block"
               >
                 {track.artist_name}
               </Link>
 
-              <div className="flex items-center gap-3 text-[10px] font-mono text-zinc-500 mb-6">
+              {track.description && (
+                <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap mb-4 max-w-2xl select-text">
+                  {track.description}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-zinc-500 mb-6">
                 <span>{(track.genre?.[0] || 'UNKNOWN').toUpperCase()}</span>
                 <span>·</span>
                 <span>{formatDuration(track.duration_seconds)}</span>
+                {releaseDate && (
+                  <>
+                    <span>·</span>
+                    <span>{releaseDate}</span>
+                  </>
+                )}
+                {track.isrc_code && (
+                  <>
+                    <span>·</span>
+                    <span>ISRC: {track.isrc_code}</span>
+                  </>
+                )}
                 <span>·</span>
                 <LikeButton
                   trackId={track.id}
@@ -239,6 +269,41 @@ export function TrackDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Credits */}
+          {creditEntries.length > 0 && (
+            <div className="border-t border-zinc-800 pt-6 mb-8">
+              <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-3">
+                CREDITS
+              </div>
+              <div className="border border-zinc-800 bg-zinc-800 gap-px grid grid-cols-1 sm:grid-cols-3">
+                {creditEntries.map((entry) => (
+                  <div key={entry.label} className="p-3 bg-zinc-950">
+                    <div className="text-[9px] font-mono text-zinc-500 tracking-widest mb-1">
+                      {entry.label}
+                    </div>
+                    <div className="text-xs font-mono text-zinc-200 select-text">
+                      {entry.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Lyrics (collapsible) */}
+          {track.lyrics && (
+            <div className="border-t border-zinc-800 pt-6 mb-8">
+              <details className="border border-zinc-800 bg-zinc-950">
+                <summary className="cursor-pointer px-4 py-3 text-[10px] font-mono font-bold text-zinc-300 hover:text-[#e8a44a] tracking-widest select-none transition-colors">
+                  LYRICS
+                </summary>
+                <div className="border-t border-zinc-800 px-4 py-4 text-xs font-mono text-zinc-300 whitespace-pre-wrap leading-relaxed select-text">
+                  {track.lyrics}
+                </div>
+              </details>
+            </div>
+          )}
 
           {/* Comments */}
           <div className="border-t border-zinc-800 pt-6">

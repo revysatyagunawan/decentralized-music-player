@@ -6,6 +6,7 @@ import artistRoutes from './artist.routes.js';
 import likeRoutes from './like.routes.js';
 import commentRoutes from './comment.routes.js';
 import userRoutes from './user.routes.js';
+import usersRoutes from './users.routes.js';
 import playlistRoutes from './playlist.routes.js';
 import * as tracksController from '../controllers/tracks.controller.js';
 import { requireAuth, optionalAuth } from '../middlewares/auth.middleware.js';
@@ -31,6 +32,7 @@ const feedQuerySchema = z.object({
 router.use('/auth', authRoutes);
 router.use('/tracks', tracksRoutes);
 router.use('/users', userRoutes);
+router.use('/users', usersRoutes);
 router.use('/playlists', playlistRoutes);
 router.use('/', likeRoutes);
 router.use('/', commentRoutes);

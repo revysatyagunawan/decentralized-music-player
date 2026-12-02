@@ -220,6 +220,18 @@ export function Layout() {
               )}
             </div>
           )}
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `text-[10px] font-mono font-bold tracking-widest px-3 py-1.5 border transition-colors ${
+                isActive
+                  ? 'bg-[#e8a44a] text-zinc-950 border-[#e8a44a]'
+                  : 'border-zinc-800 text-zinc-300 hover:border-[#e8a44a] hover:text-[#e8a44a]'
+              }`
+            }
+          >
+            SETTINGS
+          </NavLink>
           <LoginButton />
         </div>
       </header>

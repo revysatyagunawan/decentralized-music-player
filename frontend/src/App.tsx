@@ -10,6 +10,7 @@ import { PlaylistDetailPage } from './pages/PlaylistDetailPage';
 import { ArtistPage } from './pages/ArtistPage';
 import { TrackDetailPage } from './pages/TrackDetailPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
               <Route path="/artists/:webid" element={<ArtistPage />} />
               <Route path="/tracks/:id" element={<TrackDetailPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

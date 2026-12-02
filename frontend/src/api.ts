@@ -14,6 +14,8 @@ export interface User {
   id: string;
   webid: string;
   display_name: string;
+  bio?: string | null;
+  avatar_url?: string | null;
   is_admin: boolean;
 }
 
@@ -31,8 +33,14 @@ export interface Track {
   created_at: string;
   like_count: number;
   is_liked: boolean;
-  // Dashboard-only fields (may be undefined in public endpoints)
+  // Detail & Dashboard fields (may be undefined in public list endpoints)
   description?: string | null;
+  lyrics?: string | null;
+  composer?: string | null;
+  lyricist?: string | null;
+  producer?: string | null;
+  released_at?: string | null;
+  isrc_code?: string | null;
   download_enabled?: boolean;
   download_price_cents?: number;
   download_currency?: string;

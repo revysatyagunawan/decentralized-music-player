@@ -1,5 +1,6 @@
 import * as trackRepo from '../repositories/track.repo.js';
 import * as eventRepo from '../repositories/event.repo.js';
+import * as userRepo from '../repositories/user.repo.js';
 import * as solidService from './solid.service.js';
 import * as likeService from './like.service.js';
 import { metadataSchema } from '../validators/track.validator.js';
@@ -86,6 +87,14 @@ function parseDuration(iso) {
   );
 }
 
+function extractText(val, key) {
+  if (!val) return null;
+  const raw = typeof val === 'string' ? val : val[key];
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return trimmed || null;
+}
+
 export async function syncFromPod(podResourceUrl, user) {
   const raw = await solidService.fetchMetadata(podResourceUrl);
   const parsed = metadataSchema.safeParse(raw);
@@ -105,6 +114,9 @@ export async function syncFromPod(podResourceUrl, user) {
     throw errors.forbidden('You can only publish tracks owned by your WebID');
   }
 
+  const dbUser = await userRepo.findById(user.userId);
+  const artistName = dbUser?.display_name || user.webid;
+
   const genreArray = meta.genre
     ? Array.isArray(meta.genre)
       ? meta.genre
@@ -118,12 +130,17 @@ export async function syncFromPod(podResourceUrl, user) {
     audio_url: meta.contentUrl,
     cover_url: meta.image || null,
     title: meta.name,
-    artist_name: meta.byArtist.name || user.webid,
-    description: meta.description || null,
+    artist_name: artistName,
+    description: meta.description?.trim() || null,
     genre: genreArray,
     duration_seconds: parseDuration(meta.duration),
     musicbrainz_recording_id: meta.musicbrainzRecordingId || null,
-    isrc_code: meta.isrcCode || null,
+    isrc_code: meta.isrcCode?.trim() || null,
+    lyrics: extractText(meta.lyrics, 'text'),
+    composer: extractText(meta.composer, 'name'),
+    lyricist: extractText(meta.lyricist, 'name'),
+    producer: extractText(meta.producer, 'name'),
+    datePublished: meta.datePublished || null,
   });
 }
 
