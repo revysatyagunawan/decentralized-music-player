@@ -3,19 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { api, Track } from '../api';
 import { usePlayer } from '../contexts/PlayerContext';
 import { LikeButton } from './LikeButton';
+import { AddToPlaylistModal } from './AddToPlaylistModal';
 
 interface Props {
   searchQuery: string;
 }
-
 
 export function Catalog({ searchQuery }: Props) {
   const navigate = useNavigate();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
+  const [playlistModalTrack, setPlaylistModalTrack] = useState<Track | null>(null);
   const [loading, setLoading] = useState(true);
-  const { playTrack, currentTrack, isPlaying } = usePlayer();
+  const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayer();
 
   async function load() {
     setLoading(true);
@@ -136,13 +137,35 @@ export function Catalog({ searchQuery }: Props) {
                     </span>
                   )}
 
-                  {canPlay && (
-                    <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                      <span className="text-white font-mono text-xs border border-white px-2 py-1">
+                  <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1.5 transition-opacity">
+                    {canPlay && (
+                      <span className="text-white font-mono text-xs border border-white px-2.5 py-1">
                         {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
                       </span>
-                    </div>
-                  )}
+                    )}
+                    {canPlay && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          addToQueue(t);
+                        }}
+                        className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2 py-0.5 tracking-widest transition-colors"
+                      >
+                        + QUEUE
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPlaylistModalTrack(t);
+                      }}
+                      className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2 py-0.5 tracking-widest transition-colors"
+                    >
+                      + PLAYLIST
+                    </button>
+                  </div>
 
                   {isCurrent && isPlaying && (
                     <div className="absolute top-0 right-0 bg-accent text-white text-[10px] font-mono px-1.5 py-0.5">
@@ -195,6 +218,13 @@ export function Catalog({ searchQuery }: Props) {
             );
           })}
         </div>
+      )}
+
+      {playlistModalTrack && (
+        <AddToPlaylistModal
+          track={playlistModalTrack}
+          onClose={() => setPlaylistModalTrack(null)}
+        />
       )}
     </div>
   );

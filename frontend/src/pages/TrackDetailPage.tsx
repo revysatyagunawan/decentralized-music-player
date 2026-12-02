@@ -7,10 +7,17 @@ import { useToast } from '../contexts/ToastContext';
 import { LikeButton } from '../components/LikeButton';
 import { CommentList } from '../components/comments/CommentList';
 import { CommentForm } from '../components/comments/CommentForm';
+import { AddToPlaylistModal } from '../components/AddToPlaylistModal';
 
 function formatDuration(sec: number | null): string {
   if (!sec) return '--:--';
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+function formatReleaseDate(raw?: string | null): string | null {
+  if (!raw) return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(raw);
+  return match ? match[1] : raw;
 }
 
 export function TrackDetailPage() {
@@ -18,9 +25,10 @@ export function TrackDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { playTrack, currentTrack, isPlaying } = usePlayer();
+  const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayer();
   const [track, setTrack] = useState<Track | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -48,6 +56,12 @@ export function TrackDetailPage() {
 
   const isCurrent = currentTrack?.id === track.id;
   const canPlay = track.stream_allowed && track.audio_url;
+  const releaseDate = formatReleaseDate(track.released_at);
+  const creditEntries = [
+    track.composer ? { label: 'COMPOSER', value: track.composer } : null,
+    track.lyricist ? { label: 'LYRICIST', value: track.lyricist } : null,
+    track.producer ? { label: 'PRODUCER', value: track.producer } : null,
+  ].filter((item): item is { label: string; value: string } => item !== null);
 
   function handlePlay() {
     if (canPlay && track) playTrack(track);
@@ -102,7 +116,12 @@ export function TrackDetailPage() {
           {/* Header: cover + info */}
           <div className="flex gap-6 mb-8">
             {/* Cover */}
-            <div className="w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+            <div
+              onClick={() => canPlay && handlePlay()}
+              className={`group relative w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden ${
+                canPlay ? 'cursor-pointer' : ''
+              }`}
+            >
               {track.cover_url ? (
                 <img
                   src={track.cover_url}
@@ -114,6 +133,36 @@ export function TrackDetailPage() {
                   {track.title.substring(0, 2).toUpperCase()}
                 </span>
               )}
+
+              <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1.5 transition-opacity">
+                {canPlay && (
+                  <span className="text-white font-mono text-xs border border-white px-3 py-1">
+                    {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
+                  </span>
+                )}
+                {canPlay && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      addToQueue(track);
+                    }}
+                    className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2.5 py-0.5 tracking-widest transition-colors"
+                  >
+                    + QUEUE
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowPlaylistModal(true);
+                  }}
+                  className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2.5 py-0.5 tracking-widest transition-colors"
+                >
+                  + PLAYLIST
+                </button>
+              </div>
             </div>
 
             {/* Info */}
@@ -127,15 +176,33 @@ export function TrackDetailPage() {
 
               <Link
                 to={`/artists/${encodeURIComponent(track.owner_webid)}`}
-                className="text-sm text-zinc-400 hover:text-accent transition-colors mb-4 inline-block"
+                className="text-sm text-zinc-400 hover:text-accent transition-colors mb-33 inline-block"
               >
                 {track.artist_name}
               </Link>
 
-              <div className="flex items-center gap-3 text-[10px] font-mono text-zinc-500 mb-6">
+              {track.description && (
+                <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap mb-4 max-w-2xl select-text">
+                  {track.description}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-zinc-500 mb-6">
                 <span>{(track.genre?.[0] || 'UNKNOWN').toUpperCase()}</span>
                 <span>·</span>
                 <span>{formatDuration(track.duration_seconds)}</span>
+                {releaseDate && (
+                  <>
+                    <span>·</span>
+                    <span>{releaseDate}</span>
+                  </>
+                )}
+                {track.isrc_code && (
+                  <>
+                    <span>·</span>
+                    <span>ISRC: {track.isrc_code}</span>
+                  </>
+                )}
                 <span>·</span>
                 <LikeButton
                   trackId={track.id}
@@ -145,15 +212,25 @@ export function TrackDetailPage() {
                 />
               </div>
 
-              {/* Play / Gating + Share */}
+              {/* Play / Gating + Queue + Playlist + Share */}
               <div className="flex flex-wrap items-start gap-2">
                 {canPlay ? (
-                  <button
-                    onClick={handlePlay}
-                    className="text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
-                  >
-                    {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePlay}
+                      className="text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
+                    >
+                      {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addToQueue(track)}
+                      className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                    >
+                      + QUEUE
+                    </button>
+                  </>
                 ) : (
                   <div className="flex flex-col gap-2 items-start">
                     <div className="text-[11px] font-mono text-accent border border-accent px-4 py-2 tracking-widest">
@@ -176,6 +253,14 @@ export function TrackDetailPage() {
 
                 <button
                   type="button"
+                  onClick={() => setShowPlaylistModal(true)}
+                  className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                >
+                  + PLAYLIST
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleShare}
                   className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
                 >
@@ -184,6 +269,41 @@ export function TrackDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Credits */}
+          {creditEntries.length > 0 && (
+            <div className="border-t border-zinc-800 pt-6 mb-8">
+              <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-3">
+                CREDITS
+              </div>
+              <div className="border border-zinc-800 bg-zinc-800 gap-px grid grid-cols-1 sm:grid-cols-3">
+                {creditEntries.map((entry) => (
+                  <div key={entry.label} className="p-3 bg-zinc-950">
+                    <div className="text-[9px] font-mono text-zinc-500 tracking-widest mb-1">
+                      {entry.label}
+                    </div>
+                    <div className="text-xs font-mono text-zinc-200 select-text">
+                      {entry.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Lyrics (collapsible) */}
+          {track.lyrics && (
+            <div className="border-t border-zinc-800 pt-6 mb-8">
+              <details className="border border-zinc-800 bg-zinc-950">
+                <summary className="cursor-pointer px-4 py-3 text-[10px] font-mono font-bold text-zinc-300 hover:text-[#e8a44a] tracking-widest select-none transition-colors">
+                  LYRICS
+                </summary>
+                <div className="border-t border-zinc-800 px-4 py-4 text-xs font-mono text-zinc-300 whitespace-pre-wrap leading-relaxed select-text">
+                  {track.lyrics}
+                </div>
+              </details>
+            </div>
+          )}
 
           {/* Comments */}
           <div className="border-t border-zinc-800 pt-6">
@@ -199,6 +319,13 @@ export function TrackDetailPage() {
           </div>
         </div>
       </div>
+
+      {showPlaylistModal && (
+        <AddToPlaylistModal
+          track={track}
+          onClose={() => setShowPlaylistModal(false)}
+        />
+      )}
     </div>
   );
 }

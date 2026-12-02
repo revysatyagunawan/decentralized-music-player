@@ -36,6 +36,20 @@ export async function listGenres(_req, res, next) {
   }
 }
 
+export async function getRelatedTracks(req, res, next) {
+  try {
+    const { limit } = req.query;
+    const tracks = await tracksService.getRelatedTracks(
+      req.params.id,
+      limit,
+      req.user,
+    );
+    ok(res, tracks, { total: tracks.length, limit });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getTrackById(req, res, next) {
   try {
     const track = await tracksService.getTrackById(req.params.id, req.user);
@@ -50,6 +64,16 @@ export async function searchTracks(req, res, next) {
     const { q, limit, offset } = req.query;
     const tracks = await tracksService.searchTracks({ q, limit, offset }, req.user);
     ok(res, tracks, { query: q, count: tracks.length });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function suggestSearch(req, res, next) {
+  try {
+    const { q } = req.query;
+    const suggestions = await tracksService.suggestSearch(q);
+    ok(res, suggestions);
   } catch (err) {
     next(err);
   }

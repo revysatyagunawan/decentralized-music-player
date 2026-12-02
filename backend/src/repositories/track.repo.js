@@ -8,6 +8,20 @@ const SELECT_PUBLIC = `
   WHERE deleted_at IS NULL AND visibility = 'public' AND status = 'available'
 `;
 
+function parseDatePublished(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  if (match) {
+    const d = new Date(`${match[1]}T00:00:00Z`);
+    if (!Number.isNaN(d.getTime())) return match[1];
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString().slice(0, 10);
+}
+
 export async function findPublic(limit, offset, sort) {
   const [column, direction] = sort.split(':');
   const allowedCols = ['created_at', 'title'];
@@ -78,6 +92,83 @@ export async function findDistinctGenres() {
   return rows.map((r) => r.genre);
 }
 
+export async function findRelatedByGenres(trackId, genres, limit = 5) {
+  const normalized = (genres || [])
+    .map((g) => g.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (normalized.length === 0) return [];
+
+  const { rows } = await pool.query(
+    `SELECT id, title, artist_name, owner_webid, cover_url, duration_seconds,
+            genre, stream_access, download_enabled, download_price_cents,
+            download_currency, audio_url, status, created_at
+     FROM tracks
+     WHERE id <> $1
+       AND deleted_at IS NULL
+       AND visibility = 'public'
+       AND status = 'available'
+       AND EXISTS (
+         SELECT 1
+         FROM unnest(genre) AS g
+         WHERE LOWER(TRIM(g)) = ANY($2::text[])
+       )
+     ORDER BY RANDOM()
+     LIMIT $3`,
+    [trackId, normalized, limit],
+  );
+  return rows;
+}
+
+export async function suggest(query, limit = 5) {
+  const pattern = `%${query}%`;
+
+  const [trackRes, artistRes] = await Promise.all([
+    pool.query(
+      `SELECT DISTINCT ON (LOWER(title)) id, title AS label
+       FROM tracks
+       WHERE deleted_at IS NULL
+         AND visibility = 'public'
+         AND status = 'available'
+         AND title ILIKE $1
+       ORDER BY LOWER(title), created_at DESC
+       LIMIT $2`,
+      [pattern, limit],
+    ),
+    pool.query(
+      `SELECT DISTINCT ON (owner_webid, LOWER(artist_name)) owner_webid AS webid, artist_name AS label
+       FROM tracks
+       WHERE deleted_at IS NULL
+         AND visibility = 'public'
+         AND status = 'available'
+         AND artist_name ILIKE $1
+       ORDER BY owner_webid, LOWER(artist_name), created_at DESC
+       LIMIT $2`,
+      [pattern, limit],
+    ),
+  ]);
+
+  const tracks = trackRes.rows.map((r) => ({
+    type: 'track',
+    id: r.id,
+    label: r.label,
+  }));
+  const artists = artistRes.rows.map((r) => ({
+    type: 'artist',
+    webid: r.webid,
+    label: r.label,
+  }));
+
+  const combined = [];
+  let ti = 0;
+  let ai = 0;
+  while (combined.length < limit && (ti < tracks.length || ai < artists.length)) {
+    if (ti < tracks.length) combined.push(tracks[ti++]);
+    if (combined.length < limit && ai < artists.length) combined.push(artists[ai++]);
+  }
+  return combined;
+}
+
 export async function findByOwner(webid, limit = 50, offset = 0) {
   const { rows } = await pool.query(
     `SELECT id, title, artist_name, owner_webid, cover_url, duration_seconds,
@@ -145,12 +236,19 @@ export async function findById(id) {
 }
 
 export async function upsertFromPod(data) {
+  const releasedAt =
+    data.released_at !== undefined
+      ? parseDatePublished(data.released_at)
+      : parseDatePublished(data.datePublished);
+
   const { rows } = await pool.query(
     `INSERT INTO tracks (
        owner_id, owner_webid, pod_resource_url, audio_url, cover_url,
        title, artist_name, description, genre, duration_seconds,
-       musicbrainz_recording_id, isrc_code, status, synced_at, source_updated_at
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'available',now(),now())
+       musicbrainz_recording_id, isrc_code,
+       lyrics, composer, lyricist, producer, released_at,
+       status, synced_at, source_updated_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'available',now(),now())
      ON CONFLICT (pod_resource_url) DO UPDATE SET
        audio_url = EXCLUDED.audio_url,
        cover_url = EXCLUDED.cover_url,
@@ -161,6 +259,11 @@ export async function upsertFromPod(data) {
        duration_seconds = EXCLUDED.duration_seconds,
        musicbrainz_recording_id = EXCLUDED.musicbrainz_recording_id,
        isrc_code = EXCLUDED.isrc_code,
+       lyrics = EXCLUDED.lyrics,
+       composer = EXCLUDED.composer,
+       lyricist = EXCLUDED.lyricist,
+       producer = EXCLUDED.producer,
+       released_at = EXCLUDED.released_at,
        status = 'available',
        synced_at = now(),
        source_updated_at = now(),
@@ -180,6 +283,11 @@ export async function upsertFromPod(data) {
       data.duration_seconds,
       data.musicbrainz_recording_id,
       data.isrc_code,
+      data.lyrics || null,
+      data.composer || null,
+      data.lyricist || null,
+      data.producer || null,
+      releasedAt,
     ],
   );
   return rows[0];

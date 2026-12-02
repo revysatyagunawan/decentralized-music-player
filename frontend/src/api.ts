@@ -14,6 +14,8 @@ export interface User {
   id: string;
   webid: string;
   display_name: string;
+  bio?: string | null;
+  avatar_url?: string | null;
   is_admin: boolean;
 }
 
@@ -31,8 +33,14 @@ export interface Track {
   created_at: string;
   like_count: number;
   is_liked: boolean;
-  // Dashboard-only fields (may be undefined in public endpoints)
+  // Detail & Dashboard fields (may be undefined in public list endpoints)
   description?: string | null;
+  lyrics?: string | null;
+  composer?: string | null;
+  lyricist?: string | null;
+  producer?: string | null;
+  released_at?: string | null;
+  isrc_code?: string | null;
   download_enabled?: boolean;
   download_price_cents?: number;
   download_currency?: string;
@@ -48,4 +56,26 @@ export interface Comment {
   content: string;
   created_at: string;
   is_owner: boolean;
+}
+
+export type SearchSuggestion =
+  | { type: 'track'; id: string; label: string }
+  | { type: 'artist'; webid: string; label: string };
+
+export interface Playlist {
+  id: string;
+  owner_id: string;
+  owner_webid: string;
+  owner_name?: string | null;
+  name: string;
+  description: string | null;
+  visibility: 'private' | 'public' | 'unlisted';
+  track_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlaylistDetail extends Playlist {
+  is_owner: boolean;
+  tracks: Track[];
 }

@@ -3,14 +3,29 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../api';
 import { uploadTrack, readDuration } from '../lib/pod-writer';
 
+function getTodayDateString(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function UploadForm() {
   const { user, session } = useAuth();
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState(user?.display_name || '');
   const [genre, setGenre] = useState('');
+  const [description, setDescription] = useState('');
+  const [datePublished, setDatePublished] = useState(() => getTodayDateString());
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [lyrics, setLyrics] = useState('');
+  const [isrcCode, setIsrcCode] = useState('');
+  const [composer, setComposer] = useState('');
+  const [lyricist, setLyricist] = useState('');
+  const [producer, setProducer] = useState('');
   const [status, setStatus] = useState<{ type: 'info' | 'error' | 'success'; msg: string } | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -52,8 +67,19 @@ export function UploadForm() {
       setStatus({ type: 'info', msg: 'UPLOADING TO POD + ACL...' });
       const metadataUrl = await uploadTrack(
         file,
-        { title, artist, genre, durationSeconds: duration },
-        user.webid,
+        {
+          title,
+          genre,
+          durationSeconds: duration,
+          description,
+          datePublished,
+          lyrics,
+          isrcCode,
+          composer,
+          lyricist,
+          producer,
+        },
+        { webid: user.webid, display_name: user.display_name },
         session.fetch,
         coverFile,
       );
@@ -66,6 +92,14 @@ export function UploadForm() {
       setCoverFile(null);
       setTitle('');
       setGenre('');
+      setDescription('');
+      setDatePublished(getTodayDateString());
+      setLyrics('');
+      setIsrcCode('');
+      setComposer('');
+      setLyricist('');
+      setProducer('');
+      setShowAdvanced(false);
       window.dispatchEvent(new Event('tracks:refresh'));
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'UNKNOWN ERROR';
@@ -90,17 +124,8 @@ export function UploadForm() {
         />
       </div>
 
-      <div>
-        <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
-          ARTIST
-        </label>
-        <input
-          type="text"
-          value={artist}
-          onChange={(e) => setArtist(e.target.value)}
-          required
-          className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
-        />
+      <div className="text-[10px] font-mono text-zinc-500">
+        ARTIST: {user.display_name}
       </div>
 
       <div>
@@ -113,6 +138,113 @@ export function UploadForm() {
           onChange={(e) => setGenre(e.target.value)}
           className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
         />
+      </div>
+
+      <div>
+        <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+          DESCRIPTION
+        </label>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          maxLength={5000}
+          placeholder="Track liner notes, context, gear..."
+          className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700 resize-y"
+        />
+      </div>
+
+      <div>
+        <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+          DATE PUBLISHED
+        </label>
+        <input
+          type="date"
+          value={datePublished}
+          onChange={(e) => setDatePublished(e.target.value)}
+          className="w-full bg-transparent border border-zinc-800 text-xs font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+        />
+      </div>
+
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((prev) => !prev)}
+          className="w-full text-left text-[10px] font-mono font-bold tracking-widest border border-zinc-800 px-2.5 py-2 text-zinc-400 hover:border-[#e8a44a] hover:text-[#e8a44a] transition-colors"
+        >
+          {showAdvanced ? '[ - ADVANCED METADATA ]' : '[ + ADVANCED METADATA ]'}
+        </button>
+
+        {showAdvanced && (
+          <div className="border-x border-b border-zinc-800 p-3 flex flex-col gap-3 bg-zinc-950">
+            <div>
+              <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+                LYRICS
+              </label>
+              <textarea
+                value={lyrics}
+                onChange={(e) => setLyrics(e.target.value)}
+                rows={4}
+                maxLength={20000}
+                placeholder="Optional song lyrics..."
+                className="w-full bg-transparent border border-zinc-800 text-xs font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700 resize-y"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+                ISRC CODE
+              </label>
+              <input
+                type="text"
+                value={isrcCode}
+                onChange={(e) => setIsrcCode(e.target.value)}
+                maxLength={12}
+                placeholder="e.g. USRC17607839"
+                className="w-full bg-transparent border border-zinc-800 text-xs font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+                COMPOSER
+              </label>
+              <input
+                type="text"
+                value={composer}
+                onChange={(e) => setComposer(e.target.value)}
+                maxLength={200}
+                className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+                LYRICIST
+              </label>
+              <input
+                type="text"
+                value={lyricist}
+                onChange={(e) => setLyricist(e.target.value)}
+                maxLength={200}
+                className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
+                PRODUCER
+              </label>
+              <input
+                type="text"
+                value={producer}
+                onChange={(e) => setProducer(e.target.value)}
+                maxLength={200}
+                className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <div>
