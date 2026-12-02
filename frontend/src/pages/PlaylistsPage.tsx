@@ -81,10 +81,10 @@ export function PlaylistsPage() {
   if (!user) {
     return (
       <div className="flex flex-col h-full">
-        <div className="h-8 border-b border-zinc-800 flex items-center px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
+        <div className="min-h-[36px] md:h-8 border-b border-zinc-800 flex items-center px-3 md:px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
           PLAYLISTS
         </div>
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-4">
           <div className="text-zinc-500 font-mono text-xs text-center leading-relaxed">
             LOGIN REQUIRED.
             <br />
@@ -96,13 +96,13 @@ export function PlaylistsPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="h-8 border-b border-zinc-800 flex items-center justify-between px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
-        <span>MY PLAYLISTS ({playlists.length})</span>
+    <div className="flex flex-col h-full min-w-0">
+      <div className="min-h-[48px] md:h-10 border-b border-zinc-800 flex items-center justify-between gap-2 px-3 md:px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
+        <span className="truncate">MY PLAYLISTS ({playlists.length})</span>
         <button
           type="button"
           onClick={() => setShowCreate((v) => !v)}
-          className={`px-2 py-0.5 border transition-colors ${
+          className={`min-h-[40px] md:min-h-[28px] px-3 md:px-2.5 py-1 border transition-colors shrink-0 ${
             showCreate
               ? 'border-accent text-accent'
               : 'border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent'
@@ -112,7 +112,7 @@ export function PlaylistsPage() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-3 md:p-4">
         {showCreate && (
           <form
             onSubmit={handleCreate}
@@ -131,7 +131,7 @@ export function PlaylistsPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Late Night"
                 required
-                className="w-full bg-transparent border border-zinc-800 text-xs px-2.5 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
+                className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-sm md:text-xs px-3 py-2 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
               />
             </div>
             <div>
@@ -142,7 +142,7 @@ export function PlaylistsPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={2}
-                className="w-full bg-transparent border border-zinc-800 text-xs px-2.5 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 resize-none"
+                className="w-full bg-transparent border border-zinc-800 text-sm md:text-xs px-3 py-2 outline-none focus:border-zinc-400 text-zinc-100 resize-none"
               />
             </div>
             <div>
@@ -154,7 +154,7 @@ export function PlaylistsPage() {
                 onChange={(e) =>
                   setVisibility(e.target.value as 'private' | 'public' | 'unlisted')
                 }
-                className="w-full bg-zinc-950 border border-zinc-800 text-xs font-mono px-2.5 py-1.5 outline-none focus:border-zinc-400 text-zinc-200"
+                className="w-full min-h-[44px] md:min-h-[36px] bg-zinc-950 border border-zinc-800 text-xs font-mono px-3 py-2 outline-none focus:border-zinc-400 text-zinc-200"
               >
                 <option value="private">PRIVATE (only you)</option>
                 <option value="public">PUBLIC (anyone)</option>
@@ -165,14 +165,14 @@ export function PlaylistsPage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="flex-1 text-[10px] font-mono border border-zinc-800 text-zinc-400 hover:border-zinc-600 py-2 tracking-widest transition-colors"
+                className="flex-1 min-h-[44px] md:min-h-[36px] text-[10px] font-mono border border-zinc-800 text-zinc-400 hover:border-zinc-600 py-2 tracking-widest transition-colors"
               >
                 CANCEL
               </button>
               <button
                 type="submit"
                 disabled={creating || !name.trim()}
-                className="flex-1 text-[10px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 py-2 font-bold tracking-widest transition-colors"
+                className="flex-1 min-h-[44px] md:min-h-[36px] text-[10px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 py-2 font-bold tracking-widest transition-colors"
               >
                 {creating ? 'CREATING...' : 'CREATE'}
               </button>
@@ -183,7 +183,7 @@ export function PlaylistsPage() {
         {loading ? (
           <div className="text-zinc-500 font-mono text-xs">FETCHING...</div>
         ) : playlists.length === 0 ? (
-          <div className="border border-zinc-800 p-8 text-center font-mono text-xs text-zinc-500 leading-relaxed max-w-xl">
+          <div className="border border-zinc-800 p-6 md:p-8 text-center font-mono text-xs text-zinc-500 leading-relaxed max-w-xl">
             NO PLAYLISTS YET.
             <br />
             <span className="text-zinc-700 text-[11px]">
@@ -195,9 +195,9 @@ export function PlaylistsPage() {
             {playlists.map((p) => (
               <div
                 key={p.id}
-                className="border border-zinc-800 hover:border-zinc-600 bg-zinc-900/20 flex flex-col justify-between p-4 transition-colors"
+                className="border border-zinc-800 hover:border-zinc-600 bg-zinc-900/20 flex flex-col justify-between p-4 min-w-0 transition-colors"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-2 font-mono text-[9px] text-zinc-500 tracking-widest">
                     <span className="border border-zinc-800 px-1.5 py-0.5">
                       {p.visibility.toUpperCase()}
@@ -214,7 +214,7 @@ export function PlaylistsPage() {
                   </Link>
 
                   {p.description && (
-                    <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed break-words">
                       {p.description}
                     </p>
                   )}
@@ -223,14 +223,14 @@ export function PlaylistsPage() {
                 <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between gap-2">
                   <Link
                     to={`/playlists/${p.id}`}
-                    className="text-[10px] font-mono text-zinc-300 hover:text-accent tracking-widest transition-colors"
+                    className="min-h-[44px] md:min-h-[32px] inline-flex items-center text-[11px] md:text-[10px] font-mono text-zinc-300 hover:text-accent tracking-widest transition-colors"
                   >
                     OPEN →
                   </Link>
                   <button
                     type="button"
                     onClick={() => handleDelete(p)}
-                    className="text-[10px] font-mono text-zinc-600 hover:text-accent tracking-widest transition-colors"
+                    className="min-h-[44px] md:min-h-[32px] px-2 text-[11px] md:text-[10px] font-mono text-zinc-600 hover:text-accent tracking-widest transition-colors"
                   >
                     DELETE
                   </button>

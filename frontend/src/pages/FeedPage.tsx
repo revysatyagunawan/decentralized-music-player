@@ -62,10 +62,10 @@ export function FeedPage() {
   if (!user) {
     return (
       <div className="flex flex-col h-full">
-        <div className="h-8 border-b border-zinc-800 flex items-center px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
+        <div className="min-h-[36px] md:h-8 border-b border-zinc-800 flex items-center px-3 md:px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
           FEED / LAST 30 DAYS
         </div>
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-4">
           <div className="text-zinc-500 font-mono text-xs text-center leading-relaxed">
             LOGIN REQUIRED.
             <br />
@@ -79,19 +79,19 @@ export function FeedPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="h-8 border-b border-zinc-800 flex items-center justify-between px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
-        <span>FEED / FOLLOWING (LAST 30 DAYS)</span>
+    <div className="flex flex-col h-full min-w-0">
+      <div className="min-h-[44px] md:h-8 border-b border-zinc-800 flex items-center justify-between gap-2 px-3 md:px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
+        <span className="truncate">FEED / FOLLOWING (30D)</span>
         <button
           type="button"
           onClick={loadFeed}
-          className="text-zinc-500 hover:text-accent transition-colors"
+          className="min-h-[44px] md:min-h-0 px-2 text-zinc-500 hover:text-accent transition-colors shrink-0"
         >
           REFRESH
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-3 md:p-4">
         {loading ? (
           <div className="text-zinc-500 font-mono text-xs">FETCHING FEED...</div>
         ) : tracks.length === 0 ? (
@@ -112,75 +112,79 @@ export function FeedPage() {
                 <div
                   key={t.id}
                   onClick={() => canPlay && playTrack(t)}
-                  className={`group flex items-center gap-4 p-3 transition-colors ${
+                  className={`group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 transition-colors ${
                     i < tracks.length - 1 ? 'border-b border-zinc-800' : ''
                   } ${canPlay ? 'cursor-pointer hover:bg-zinc-900/60' : 'cursor-not-allowed opacity-60'} ${
                     isCurrent ? 'bg-zinc-900/70' : ''
                   }`}
                 >
-                  {/* Cover */}
-                  <div className="w-14 h-14 bg-zinc-900 border border-zinc-800 relative flex items-center justify-center shrink-0 overflow-hidden">
-                    {t.cover_url ? (
-                      <img
-                        src={t.cover_url}
-                        alt={t.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-zinc-700 font-mono text-sm font-bold">
-                        {t.title.substring(0, 2).toUpperCase()}
-                      </span>
-                    )}
-
-                    {canPlay && (
-                      <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <span className="text-white font-mono text-[10px] border border-white px-1.5 py-0.5">
-                          {isCurrent && isPlaying ? '||' : '>'}
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    {/* Cover */}
+                    <div className="w-14 h-14 bg-zinc-900 border border-zinc-800 relative flex items-center justify-center shrink-0 overflow-hidden">
+                      {t.cover_url ? (
+                        <img
+                          src={t.cover_url}
+                          alt={t.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-zinc-700 font-mono text-sm font-bold">
+                          {t.title.substring(0, 2).toUpperCase()}
                         </span>
-                      </div>
-                    )}
+                      )}
 
-                    {isCurrent && isPlaying && (
-                      <div className="absolute top-0 right-0 bg-accent text-white text-[9px] font-mono px-1">
-                        ▶
-                      </div>
-                    )}
-                  </div>
+                      {canPlay && (
+                        <div className="hidden md:flex absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 items-center justify-center transition-opacity">
+                          <span className="text-white font-mono text-[10px] border border-white px-1.5 py-0.5">
+                            {isCurrent && isPlaying ? '||' : '>'}
+                          </span>
+                        </div>
+                      )}
 
-                  {/* Title & Artist */}
-                  <div className="flex-1 min-w-0">
-                    <Link
-                      to={`/tracks/${t.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className={`font-bold text-sm leading-tight truncate block hover:text-accent transition-colors ${
-                        isCurrent ? 'text-accent' : 'text-zinc-100'
-                      }`}
-                    >
-                      {t.title}
-                    </Link>
-                    <Link
-                      to={`/artists/${encodeURIComponent(t.owner_webid)}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-xs text-zinc-400 hover:text-accent truncate inline-block mt-0.5 transition-colors"
-                    >
-                      {t.artist_name}
-                    </Link>
-                    <div className="flex items-center gap-2 mt-1 font-mono text-[10px] text-zinc-600">
-                      <span>{(t.genre?.[0] || 'UNKNOWN').toUpperCase()}</span>
-                      <span>·</span>
-                      <span>{formatDate(t.created_at)}</span>
+                      {isCurrent && isPlaying && (
+                        <div className="absolute top-0 right-0 bg-accent text-white text-[9px] font-mono px-1">
+                          ▶
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Title & Artist */}
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to={`/tracks/${t.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className={`font-bold text-sm leading-tight truncate block hover:text-accent transition-colors ${
+                          isCurrent ? 'text-accent' : 'text-zinc-100'
+                        }`}
+                      >
+                        {t.title}
+                      </Link>
+                      <Link
+                        to={`/artists/${encodeURIComponent(t.owner_webid)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-xs text-zinc-400 hover:text-accent truncate block mt-0.5 transition-colors"
+                      >
+                        {t.artist_name}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[10px] text-zinc-600">
+                        <span className="truncate">{(t.genre?.[0] || 'UNKNOWN').toUpperCase()}</span>
+                        <span>·</span>
+                        <span>{formatDate(t.created_at)}</span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Metadata & Actions */}
-                  <div className="flex items-center gap-4 shrink-0 font-mono text-[10px] text-zinc-500">
-                    <LikeButton
-                      trackId={t.id}
-                      likeCount={t.like_count}
-                      isLiked={t.is_liked}
-                      onUpdate={(c, l) => handleLikeUpdate(t.id, c, l)}
-                    />
-                    <span className="w-10 text-right">{formatDuration(t.duration_seconds)}</span>
+                  <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 font-mono text-[10px] text-zinc-500 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-800/70">
+                    <div className="flex items-center gap-3">
+                      <LikeButton
+                        trackId={t.id}
+                        likeCount={t.like_count}
+                        isLiked={t.is_liked}
+                        onUpdate={(c, l) => handleLikeUpdate(t.id, c, l)}
+                      />
+                      <span className="w-10 text-right">{formatDuration(t.duration_seconds)}</span>
+                    </div>
                     {canPlay && (
                       <button
                         type="button"
@@ -188,7 +192,7 @@ export function FeedPage() {
                           e.stopPropagation();
                           playTrack(t);
                         }}
-                        className={`px-2.5 py-1 border text-[10px] font-mono tracking-widest transition-colors ${
+                        className={`min-h-[44px] sm:min-h-[32px] px-4 sm:px-2.5 py-1 border text-[10px] font-mono tracking-widest transition-colors ${
                           isCurrent && isPlaying
                             ? 'bg-accent text-white border-accent'
                             : 'border-zinc-800 text-zinc-400 hover:border-accent hover:text-accent'
