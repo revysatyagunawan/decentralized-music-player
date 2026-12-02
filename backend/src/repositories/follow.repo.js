@@ -34,3 +34,15 @@ export async function countFollowers(webid) {
   );
   return rows[0].total;
 }
+
+export async function findFollowersByWebid(webid) {
+  const { rows } = await pool.query(
+    `SELECT f.follower_webid, u.display_name AS follower_name, f.created_at
+     FROM follows f
+     LEFT JOIN users u ON u.id = f.follower_id
+     WHERE f.followed_webid = $1
+     ORDER BY f.created_at DESC`,
+    [webid],
+  );
+  return rows;
+}

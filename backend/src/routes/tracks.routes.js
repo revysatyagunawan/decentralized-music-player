@@ -18,6 +18,18 @@ const idParamSchema = z.object({ id: z.string().uuid() });
 router.get('/', optionalAuth, validate(listQuerySchema, 'query'), tracksController.listTracks);
 router.get('/mine', requireAuth, tracksController.listMine);
 router.post('/sync', requireAuth, validate(syncSchema, 'body'), tracksController.syncTrack);
+router.post(
+  '/:id/verify',
+  optionalAuth,
+  validate(idParamSchema, 'params'),
+  tracksController.verifyTrack,
+);
+router.post(
+  '/:id/play',
+  optionalAuth,
+  validate(idParamSchema, 'params'),
+  tracksController.recordPlay,
+);
 router.patch(
   '/:id',
   requireAuth,

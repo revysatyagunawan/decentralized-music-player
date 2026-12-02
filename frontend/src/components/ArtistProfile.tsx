@@ -174,9 +174,17 @@ export function ArtistProfile({ webid, onBack }: Props) {
                 `}
               >
                 <div className="w-full aspect-square bg-zinc-900 border border-zinc-800 relative flex items-center justify-center overflow-hidden">
-                  <span className="text-zinc-700 font-mono text-3xl font-bold">
-                    {t.title.substring(0, 2).toUpperCase()}
-                  </span>
+                  {t.cover_url ? (
+                    <img
+                      src={t.cover_url}
+                      alt={t.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-zinc-700 font-mono text-3xl font-bold">
+                      {t.title.substring(0, 2).toUpperCase()}
+                    </span>
+                  )}
 
                   {canPlay && (
                     <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">

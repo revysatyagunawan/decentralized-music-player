@@ -14,6 +14,28 @@ export async function listTracks(req, res, next) {
   }
 }
 
+export async function getFeed(req, res, next) {
+  try {
+    const { limit, offset } = req.query;
+    const { tracks, total } = await tracksService.getFeed(req.user, {
+      limit,
+      offset,
+    });
+    ok(res, tracks, { total, limit, offset });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listGenres(_req, res, next) {
+  try {
+    const genres = await tracksService.listGenres();
+    ok(res, genres, { total: genres.length });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getTrackById(req, res, next) {
   try {
     const track = await tracksService.getTrackById(req.params.id, req.user);
@@ -69,6 +91,24 @@ export async function deleteTrack(req, res, next) {
   try {
     const result = await tracksService.deleteTrack(req.params.id, req.user);
     ok(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyTrack(req, res, next) {
+  try {
+    const result = await tracksService.verifyTrack(req.params.id);
+    ok(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function recordPlay(req, res, next) {
+  try {
+    const result = await tracksService.recordPlay(req.params.id, req.user);
+    res.status(201).json({ data: result });
   } catch (err) {
     next(err);
   }
