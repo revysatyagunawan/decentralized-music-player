@@ -1,10 +1,14 @@
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { Link, Outlet, useNavigate, useSearchParams, useLocation, NavLink } from 'react-router-dom';
 import { LoginButton } from '../LoginButton';
 import { GlobalPlayer } from '../player/GlobalPlayer';
+import { usePlayer } from '../../contexts/PlayerContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { api, Track } from '../../api';
 
 const MENU_ITEMS = [
   { to: '/', label: 'LIBRARY', end: true },
+  { to: '/feed', label: 'FEED', end: false },
   { to: '/dashboard', label: 'DASHBOARD', end: false },
 ];
 
@@ -13,6 +17,37 @@ export function Layout() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [inputValue, setInputValue] = useState(searchParams.get('q') || '');
+  const [recentPlays, setRecentPlays] = useState<Track[]>([]);
+  const { user } = useAuth();
+  const { currentTrack, isPlaying, playTrack } = usePlayer();
+
+  useEffect(() => {
+    if (!user) {
+      setRecentPlays([]);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadHistory() {
+      try {
+        const res = await api.get('/api/users/me/history?limit=5');
+        if (!cancelled) setRecentPlays(res.data.data || []);
+      } catch (err) {
+        console.error('Failed to load recent plays:', err);
+      }
+    }
+
+    loadHistory();
+
+    const handler = () => loadHistory();
+    window.addEventListener('history:refresh', handler);
+    window.addEventListener('tracks:refresh', handler);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('history:refresh', handler);
+      window.removeEventListener('tracks:refresh', handler);
+    };
+  }, [user]);
 
   function handleSearch(e: FormEvent) {
     e.preventDefault();
@@ -95,16 +130,32 @@ export function Layout() {
 
       {/* Main: 2 columns (sidebar + content) */}
       <main className="flex-1 flex overflow-hidden pb-20">
-        <aside className="w-[280px] border-r border-zinc-800 flex flex-col shrink-0">
-          <div className="p-4 border-b border-zinc-800">
+        <aside className="w-[280px] border-r border-zinc-800 flex flex-col shrink-0 overflow-hidden">
+          <div className="p-4 border-b border-zinc-800 shrink-0">
             <div className="text-[10px] font-mono text-zinc-500 mb-2 tracking-widest">
               NOW PLAYING
             </div>
-            <div className="w-full aspect-square bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-700 font-mono text-xs">
-              [ NO COVER ]
+            <div className="w-full aspect-square bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-700 font-mono text-xs overflow-hidden">
+              {currentTrack ? (
+                currentTrack.cover_url ? (
+                  <img
+                    src={currentTrack.cover_url}
+                    alt={currentTrack.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-zinc-700 font-mono text-4xl font-bold">
+                    {currentTrack.title.substring(0, 2).toUpperCase()}
+                  </span>
+                )
+              ) : (
+                '[ NO COVER ]'
+              )}
             </div>
           </div>
-          <div className="flex-1 p-4 font-mono text-[11px] text-zinc-500 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+
+          <div className="flex-1 overflow-y-auto flex flex-col">
+            <div className="p-4 font-mono text-[11px] text-zinc-500 whitespace-pre-wrap leading-relaxed">
 {`// MANIFESTO
 
 If you own your music,
@@ -117,6 +168,76 @@ to let your friends hear it.
 · No central authority
 · No paywall for listening
 · Files you can take anywhere`}
+            </div>
+
+            {/* Recently Played */}
+            <div className="border-t border-zinc-800 p-4">
+              <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-3">
+                RECENTLY PLAYED
+              </div>
+
+              {!user ? (
+                <div className="text-[10px] font-mono text-zinc-700">
+                  [ LOGIN TO TRACK HISTORY ]
+                </div>
+              ) : recentPlays.length === 0 ? (
+                <div className="text-[10px] font-mono text-zinc-700">
+                  [ NO PLAYS YET ]
+                </div>
+              ) : (
+                <div className="flex flex-col border border-zinc-800">
+                  {recentPlays.slice(0, 5).map((t, i) => {
+                    const isCurrent = currentTrack?.id === t.id;
+                    const canPlay = Boolean(t.stream_allowed && t.audio_url);
+
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => canPlay && playTrack(t)}
+                        disabled={!canPlay}
+                        className={`flex items-center gap-2.5 p-2 text-left transition-colors ${
+                          i < Math.min(recentPlays.length, 5) - 1
+                            ? 'border-b border-zinc-800'
+                            : ''
+                        } ${
+                          canPlay
+                            ? 'hover:bg-zinc-900 cursor-pointer'
+                            : 'opacity-50 cursor-not-allowed'
+                        } ${isCurrent ? 'bg-zinc-900/70' : ''}`}
+                      >
+                        <div className="w-8 h-8 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+                          {t.cover_url ? (
+                            <img
+                              src={t.cover_url}
+                              alt={t.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-zinc-700 font-mono text-[9px] font-bold">
+                              {t.title.substring(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div
+                            className={`text-[11px] font-bold truncate leading-tight ${
+                              isCurrent ? 'text-accent' : 'text-zinc-200'
+                            }`}
+                          >
+                            {isCurrent && isPlaying ? '▶ ' : ''}
+                            {t.title}
+                          </div>
+                          <div className="text-[9px] font-mono text-zinc-500 truncate mt-0.5">
+                            {t.artist_name}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </aside>
 

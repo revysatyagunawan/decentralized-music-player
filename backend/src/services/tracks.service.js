@@ -1,4 +1,5 @@
 import * as trackRepo from '../repositories/track.repo.js';
+import * as eventRepo from '../repositories/event.repo.js';
 import * as solidService from './solid.service.js';
 import * as likeService from './like.service.js';
 import { metadataSchema } from '../validators/track.validator.js';
@@ -32,6 +33,18 @@ export async function listTracks({ limit, offset, sort }, user) {
     trackRepo.countPublic(),
   ]);
   return { tracks: await enrichTracks(rows, user), total };
+}
+
+export async function getFeed(user, { limit, offset }) {
+  const [rows, total] = await Promise.all([
+    trackRepo.findFeedByFollowerId(user.userId, limit, offset),
+    trackRepo.countFeedByFollowerId(user.userId),
+  ]);
+  return { tracks: await enrichTracks(rows, user), total };
+}
+
+export async function listGenres() {
+  return await trackRepo.findDistinctGenres();
 }
 
 export async function getTrackById(id, user) {
@@ -127,4 +140,39 @@ export async function deleteTrack(id, user) {
 
   await trackRepo.softDelete(id);
   return { deleted: true };
+}
+
+export async function verifyTrack(id) {
+  const track = await trackRepo.findById(id);
+  if (!track) throw errors.notFound('track_not_found', 'Track not found');
+
+  const head = await solidService.headResource(track.audio_url);
+  if (head.status === 404 || head.status === 410) {
+    await trackRepo.markDeletedStatus(id);
+    return {
+      id: track.id,
+      status: 'deleted',
+      http_status: head.status,
+    };
+  }
+
+  await trackRepo.updateLastVerified(id);
+  return {
+    id: track.id,
+    status: track.status,
+    http_status: head.status,
+  };
+}
+
+export async function recordPlay(id, user) {
+  const track = await trackRepo.findById(id);
+  if (!track) throw errors.notFound('track_not_found', 'Track not found');
+
+  await eventRepo.recordPlay(user?.userId || null, id);
+  return { recorded: true };
+}
+
+export async function getUserPlayHistory(user, limit = 5) {
+  const rows = await eventRepo.findRecentPlaysByUser(user.userId, limit);
+  return await enrichTracks(rows, user);
 }

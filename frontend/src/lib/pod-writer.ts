@@ -105,7 +105,7 @@ async function makePublicRead(resourceUrl: string, fetch: typeof globalThis.fetc
 }
 
 /**
- * Upload a track (audio + metadata) to Pod, then make it public.
+ * Upload a track (audio + optional cover + metadata) to Pod, then make it public.
  * Returns the metadata URL to pass to backend /sync.
  */
 export async function uploadTrack(
@@ -113,6 +113,7 @@ export async function uploadTrack(
   meta: TrackMetadata,
   webId: string,
   fetch: typeof globalThis.fetch,
+  coverFile?: File | null,
 ): Promise<string> {
   const podRoot = getPodRoot(webId);
   const slug = slugify(meta.title);
@@ -130,7 +131,17 @@ export async function uploadTrack(
     fetch,
   });
 
-  // 3. Build and upload metadata JSON-LD
+  // 3. Upload cover art if provided
+  let coverUrl: string | undefined;
+  if (coverFile) {
+    coverUrl = `${containerUrl}cover.jpg`;
+    await overwriteFile(coverUrl, coverFile, {
+      contentType: coverFile.type || 'image/jpeg',
+      fetch,
+    });
+  }
+
+  // 4. Build and upload metadata JSON-LD
   const metadataUrl = `${containerUrl}metadata.jsonld`;
   const duration = `PT${Math.floor(meta.durationSeconds / 60)}M${meta.durationSeconds % 60}S`;
   const metadata = {
@@ -145,6 +156,7 @@ export async function uploadTrack(
     },
     contentUrl: audioUrl,
     duration,
+    ...(coverUrl && { image: coverUrl }),
     ...(meta.genre && { genre: [meta.genre] }),
   };
 
@@ -154,7 +166,7 @@ export async function uploadTrack(
     { contentType: 'application/ld+json', fetch },
   );
 
-  // 4. Set ACL public read on the container (cascades to files)
+  // 5. Set ACL public read on the container (cascades to files)
   await makePublicRead(containerUrl, fetch);
 
   return metadataUrl;

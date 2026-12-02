@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../api';
 import { uploadTrack, readDuration } from '../lib/pod-writer';
@@ -6,11 +6,23 @@ import { uploadTrack, readDuration } from '../lib/pod-writer';
 export function UploadForm() {
   const { user, session } = useAuth();
   const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState(user?.display_name || '');
   const [genre, setGenre] = useState('');
   const [status, setStatus] = useState<{ type: 'info' | 'error' | 'success'; msg: string } | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!coverFile) {
+      setCoverPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(coverFile);
+    setCoverPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [coverFile]);
 
   if (!user || !session) {
     return (
@@ -43,6 +55,7 @@ export function UploadForm() {
         { title, artist, genre, durationSeconds: duration },
         user.webid,
         session.fetch,
+        coverFile,
       );
 
       setStatus({ type: 'info', msg: 'SYNCING TO CATALOG...' });
@@ -50,6 +63,7 @@ export function UploadForm() {
 
       setStatus({ type: 'success', msg: 'PUBLISHED. IN CATALOG.' });
       setFile(null);
+      setCoverFile(null);
       setTitle('');
       setGenre('');
       window.dispatchEvent(new Event('tracks:refresh'));
@@ -115,6 +129,43 @@ export function UploadForm() {
           />
           {file ? file.name : '[ CHOOSE FILE ]'}
         </label>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className="text-[10px] font-mono text-zinc-500 tracking-widest">
+            COVER ART (IMAGE)
+          </label>
+          {coverFile && (
+            <button
+              type="button"
+              onClick={() => setCoverFile(null)}
+              className="text-[10px] font-mono text-zinc-500 hover:text-accent transition-colors"
+            >
+              [ CLEAR ]
+            </button>
+          )}
+        </div>
+        <div className="flex items-stretch gap-3">
+          {coverPreview && (
+            <div className="w-12 h-12 border border-zinc-800 bg-zinc-900 shrink-0 overflow-hidden">
+              <img
+                src={coverPreview}
+                alt="Cover preview"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+          <label className="flex-1 border border-zinc-800 hover:border-zinc-700 p-3 cursor-pointer text-center text-[11px] font-mono text-zinc-400 transition-colors flex items-center justify-center">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+            {coverFile ? coverFile.name : '[ CHOOSE COVER ]'}
+          </label>
+        </div>
       </div>
 
       <button

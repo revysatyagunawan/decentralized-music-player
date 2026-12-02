@@ -12,6 +12,7 @@
   "engines": { "node": "22.x" },
   "dependencies": {
     "@solid/access-token-verifier": "^2.1.0",
+    "archiver": "^8.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "express": "^4.21.2",

@@ -33,3 +33,43 @@ export async function fetchMetadata(url) {
     clearTimeout(timeout);
   }
 }
+
+export async function headResource(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    logger.debug({ url }, 'HEAD check on pod resource');
+    const res = await fetch(url, {
+      method: 'HEAD',
+      signal: controller.signal,
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    logger.warn({ url, err: err.message }, 'HEAD check failed');
+    return { ok: false, status: null, error: err.message };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function fetchPodFile(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    logger.debug({ url }, 'fetching binary/text file from pod for export');
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      logger.warn({ url, status: res.status }, 'pod file fetch returned non-ok');
+      return { ok: false, status: res.status, buffer: null };
+    }
+    const arrayBuffer = await res.arrayBuffer();
+    return { ok: true, status: res.status, buffer: Buffer.from(arrayBuffer) };
+  } catch (err) {
+    logger.warn({ url, err: err.message }, 'pod file fetch error');
+    return { ok: false, status: null, buffer: null };
+  } finally {
+    clearTimeout(timeout);
+  }
+}

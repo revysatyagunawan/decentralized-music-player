@@ -35,6 +35,8 @@ export function DashboardPage() {
   const [editing, setEditing] = useState<Track | null>(null);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   async function loadTracks() {
     if (!user) return;
@@ -132,6 +134,36 @@ export function DashboardPage() {
     }
   }
 
+  async function handleExport() {
+    if (exporting) return;
+    setExporting(true);
+    setExportError(null);
+
+    try {
+      const res = await api.get('/api/users/me/export', {
+        responseType: 'blob',
+      });
+
+      const disposition = res.headers['content-disposition'] as string | undefined;
+      const match = disposition?.match(/filename="?([^"]+)"?/i);
+      const filename = match?.[1] || 'solid-music-export.zip';
+
+      const blobUrl = URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch (err: any) {
+      console.error('Export failed:', err);
+      setExportError(err.response?.data?.message || 'EXPORT FAILED');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="flex flex-col h-full">
       <div className="h-8 border-b border-zinc-800 flex items-center px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
@@ -151,6 +183,33 @@ export function DashboardPage() {
             <div className="border border-zinc-800 p-6 bg-zinc-900/30">
               <UploadForm />
             </div>
+          </div>
+
+          {/* Data Export / Exit Strategy */}
+          <div className="mb-10 border border-zinc-800 p-4 bg-zinc-900/20">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xs font-bold text-zinc-100 tracking-widest font-mono mb-1">
+                  DATA SOVEREIGNTY / EXPORT
+                </h2>
+                <p className="text-[10px] font-mono text-zinc-500 leading-relaxed">
+                  Download archive (.zip) berisi audio.mp3 & metadata.jsonld dari Pod, daftar followers, dan riwayat pembelian.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={exporting}
+                className="shrink-0 bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 disabled:cursor-not-allowed text-[10px] font-bold font-mono px-4 py-2 tracking-widest transition-colors"
+              >
+                {exporting ? 'EXPORTING...' : 'EXPORT MY DATA'}
+              </button>
+            </div>
+            {exportError && (
+              <div className="mt-3 text-[10px] font-mono px-2 py-1.5 border border-accent text-accent bg-accent/5">
+                {exportError.toUpperCase()}
+              </div>
+            )}
           </div>
 
           {/* My Tracks */}
@@ -185,10 +244,18 @@ export function DashboardPage() {
                     }`}
                   >
                     {/* Cover thumbnail */}
-                    <div className="w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-                      <span className="text-zinc-700 font-mono text-[10px] font-bold">
-                        {t.title.substring(0, 2).toUpperCase()}
-                      </span>
+                    <div className="w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+                      {t.cover_url ? (
+                        <img
+                          src={t.cover_url}
+                          alt={t.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-zinc-700 font-mono text-[10px] font-bold">
+                          {t.title.substring(0, 2).toUpperCase()}
+                        </span>
+                      )}
                     </div>
 
                     {/* Info */}

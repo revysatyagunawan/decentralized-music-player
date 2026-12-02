@@ -31,6 +31,53 @@ export async function countPublic() {
   return rows[0].total;
 }
 
+export async function findFeedByFollowerId(followerId, limit = 20, offset = 0) {
+  const { rows } = await pool.query(
+    `SELECT t.id, t.title, t.artist_name, t.owner_webid, t.cover_url, t.duration_seconds,
+            t.genre, t.stream_access, t.download_enabled, t.download_price_cents,
+            t.download_currency, t.audio_url, t.status, t.created_at
+     FROM tracks t
+     JOIN follows f ON f.followed_webid = t.owner_webid
+     WHERE f.follower_id = $1
+       AND t.deleted_at IS NULL
+       AND t.visibility = 'public'
+       AND t.status = 'available'
+       AND t.created_at >= now() - INTERVAL '30 days'
+     ORDER BY t.created_at DESC
+     LIMIT $2 OFFSET $3`,
+    [followerId, limit, offset],
+  );
+  return rows;
+}
+
+export async function countFeedByFollowerId(followerId) {
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS total
+     FROM tracks t
+     JOIN follows f ON f.followed_webid = t.owner_webid
+     WHERE f.follower_id = $1
+       AND t.deleted_at IS NULL
+       AND t.visibility = 'public'
+       AND t.status = 'available'
+       AND t.created_at >= now() - INTERVAL '30 days'`,
+    [followerId],
+  );
+  return rows[0].total;
+}
+
+export async function findDistinctGenres() {
+  const { rows } = await pool.query(
+    `SELECT DISTINCT TRIM(g) AS genre
+     FROM tracks, unnest(genre) AS g
+     WHERE deleted_at IS NULL
+       AND visibility = 'public'
+       AND status = 'available'
+       AND TRIM(g) <> ''
+     ORDER BY genre ASC`,
+  );
+  return rows.map((r) => r.genre);
+}
+
 export async function findByOwner(webid, limit = 50, offset = 0) {
   const { rows } = await pool.query(
     `SELECT id, title, artist_name, owner_webid, cover_url, duration_seconds,
@@ -152,6 +199,17 @@ export async function findByOwnerId(ownerId) {
   return rows;
 }
 
+export async function findAllForExportByOwnerId(ownerId) {
+  const { rows } = await pool.query(
+    `SELECT id, title, pod_resource_url, audio_url, cover_url, status, created_at
+     FROM tracks
+     WHERE owner_id = $1 AND deleted_at IS NULL
+     ORDER BY created_at DESC`,
+    [ownerId],
+  );
+  return rows;
+}
+
 export async function updateTrack(id, updates) {
   const fields = [];
   const values = [];
@@ -190,6 +248,27 @@ export async function updateTrack(id, updates) {
     values,
   );
   return rows[0] || null;
+}
+
+export async function markDeletedStatus(id) {
+  const { rows } = await pool.query(
+    `UPDATE tracks
+     SET status = 'deleted', last_verified_at = now(), updated_at = now()
+     WHERE id = $1 AND deleted_at IS NULL
+     RETURNING id, status, last_verified_at`,
+    [id],
+  );
+  return rows[0] || null;
+}
+
+export async function updateLastVerified(id) {
+  const { rowCount } = await pool.query(
+    `UPDATE tracks
+     SET last_verified_at = now(), updated_at = now()
+     WHERE id = $1 AND deleted_at IS NULL`,
+    [id],
+  );
+  return rowCount > 0;
 }
 
 export async function softDelete(id) {

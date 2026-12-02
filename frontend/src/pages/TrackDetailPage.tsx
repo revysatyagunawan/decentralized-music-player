@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api, Track, Comment } from '../api';
 import { usePlayer } from '../contexts/PlayerContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import { LikeButton } from '../components/LikeButton';
 import { CommentList } from '../components/comments/CommentList';
 import { CommentForm } from '../components/comments/CommentForm';
@@ -16,6 +17,7 @@ export function TrackDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const { playTrack, currentTrack, isPlaying } = usePlayer();
   const [track, setTrack] = useState<Track | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -51,6 +53,24 @@ export function TrackDetailPage() {
     if (canPlay && track) playTrack(track);
   }
 
+  async function handleShare() {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link copied!');
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = url;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      el.remove();
+      showToast('Link copied!');
+    }
+  }
+
   function handleLikeUpdate(newCount: number, newLiked: boolean) {
     if (!track) return;
     setTrack({ ...track, like_count: newCount, is_liked: newLiked });
@@ -60,8 +80,8 @@ export function TrackDetailPage() {
     setComments([c, ...comments]);
   }
 
-  function handleCommentDeleted(id: string) {
-    setComments(comments.filter((c) => c.id !== id));
+  function handleCommentDeleted(commentId: string) {
+    setComments(comments.filter((c) => c.id !== commentId));
   }
 
   return (
@@ -82,10 +102,18 @@ export function TrackDetailPage() {
           {/* Header: cover + info */}
           <div className="flex gap-6 mb-8">
             {/* Cover */}
-            <div className="w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-              <span className="text-zinc-700 font-mono text-5xl font-bold">
-                {track.title.substring(0, 2).toUpperCase()}
-              </span>
+            <div className="w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+              {track.cover_url ? (
+                <img
+                  src={track.cover_url}
+                  alt={track.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-zinc-700 font-mono text-5xl font-bold">
+                  {track.title.substring(0, 2).toUpperCase()}
+                </span>
+              )}
             </div>
 
             {/* Info */}
@@ -117,33 +145,43 @@ export function TrackDetailPage() {
                 />
               </div>
 
-              {/* Play / Gating */}
-              {canPlay ? (
-                <button
-                  onClick={handlePlay}
-                  className="self-start text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
-                >
-                  {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
-                </button>
-              ) : (
-                <div className="flex flex-col gap-2 items-start">
-                  <div className="text-[11px] font-mono text-accent border border-accent px-4 py-2 tracking-widest">
-                    {track.stream_access === 'login_required'
-                      ? 'LOGIN REQUIRED TO PLAY'
-                      : 'PURCHASE REQUIRED TO PLAY'}
+              {/* Play / Gating + Share */}
+              <div className="flex flex-wrap items-start gap-2">
+                {canPlay ? (
+                  <button
+                    onClick={handlePlay}
+                    className="text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
+                  >
+                    {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2 items-start">
+                    <div className="text-[11px] font-mono text-accent border border-accent px-4 py-2 tracking-widest">
+                      {track.stream_access === 'login_required'
+                        ? 'LOGIN REQUIRED TO PLAY'
+                        : 'PURCHASE REQUIRED TO PLAY'}
+                    </div>
+                    {!user && track.stream_access === 'login_required' && (
+                      <div className="text-[10px] font-mono text-zinc-600">
+                        Login via the header to unlock this track.
+                      </div>
+                    )}
+                    {track.stream_access === 'paid' && (
+                      <div className="text-[10px] font-mono text-zinc-600">
+                        Purchase flow coming Week 3.
+                      </div>
+                    )}
                   </div>
-                  {!user && track.stream_access === 'login_required' && (
-                    <div className="text-[10px] font-mono text-zinc-600">
-                      Login via the header to unlock this track.
-                    </div>
-                  )}
-                  {track.stream_access === 'paid' && (
-                    <div className="text-[10px] font-mono text-zinc-600">
-                      Purchase flow coming Week 3.
-                    </div>
-                  )}
-                </div>
-              )}
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                >
+                  SHARE
+                </button>
+              </div>
             </div>
           </div>
 

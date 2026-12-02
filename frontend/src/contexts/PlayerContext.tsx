@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { api, Track } from '../api';
+import { useToast } from './ToastContext';
 
 interface PlayerContextValue {
   currentTrack: Track | null;
@@ -25,12 +26,20 @@ interface PlayerContextValue {
 const PlayerContext = createContext<PlayerContextValue | null>(null);
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
+  const { showToast } = useToast();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentTrackRef = useRef<Track | null>(null);
+  const lastErroredTrackIdRef = useRef<string | null>(null);
+
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(1);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
 
   useEffect(() => {
     const audio = new Audio();
@@ -42,12 +51,30 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onEnded = () => setIsPlaying(false);
+    const onError = async () => {
+      const track = currentTrackRef.current;
+      if (!track || !audio.getAttribute('src')) return;
+      if (lastErroredTrackIdRef.current === track.id) return;
+      lastErroredTrackIdRef.current = track.id;
+
+      setIsPlaying(false);
+      try {
+        const res = await api.post(`/api/tracks/${track.id}/verify`);
+        if (res.data?.data?.status === 'deleted') {
+          window.dispatchEvent(new Event('tracks:refresh'));
+        }
+      } catch (err) {
+        console.error('Track verification failed:', err);
+      }
+      showToast('Track is no longer available on Pod', 'error');
+    };
 
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('loadedmetadata', onLoadedMetadata);
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
 
     return () => {
       audio.pause();
@@ -56,8 +83,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
     };
-  }, []);
+  }, [showToast]);
 
   const playTrack = useCallback(
     (track: Track) => {
@@ -65,14 +93,24 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (!audio || !track.audio_url) return;
 
       if (currentTrack?.id === track.id) {
-        if (audio.paused) audio.play();
+        if (audio.paused) audio.play().catch((err) => console.error('Play failed:', err));
         else audio.pause();
         return;
       }
 
+      lastErroredTrackIdRef.current = null;
+      currentTrackRef.current = track;
       audio.src = track.audio_url;
       audio.load();
-      audio.play().catch((err) => console.error('Play failed:', err));
+      audio
+        .play()
+        .then(() => {
+          api
+            .post(`/api/tracks/${track.id}/play`)
+            .then(() => window.dispatchEvent(new Event('history:refresh')))
+            .catch(() => {});
+        })
+        .catch((err) => console.error('Play failed:', err));
       setCurrentTrack(track);
       setCurrentTime(0);
     },
@@ -82,7 +120,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrack) return;
-    if (audio.paused) audio.play();
+    if (audio.paused) audio.play().catch((err) => console.error('Play failed:', err));
     else audio.pause();
   }, [currentTrack]);
 
@@ -103,6 +141,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const close = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    currentTrackRef.current = null;
+    lastErroredTrackIdRef.current = null;
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
