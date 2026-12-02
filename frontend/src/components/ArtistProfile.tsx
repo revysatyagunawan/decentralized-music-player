@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, Track } from '../api';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlayer } from '../contexts/PlayerContext';
@@ -12,6 +13,7 @@ interface Profile {
   webid: string;
   display_name: string;
   bio: string | null;
+  avatar_url: string | null;
   track_count: number;
   follower_count: number;
   is_following: boolean;
@@ -94,10 +96,18 @@ export function ArtistProfile({ webid, onBack }: Props) {
 
       {/* Profile header */}
       <div className="flex items-start gap-6 mb-6 pb-6 border-b border-zinc-800">
-        <div className="w-32 h-32 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-          <span className="text-zinc-700 font-mono text-3xl font-bold">
-            {profile.display_name.substring(0, 2).toUpperCase()}
-          </span>
+        <div className="w-32 h-32 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+          {profile.avatar_url ? (
+            <img
+              src={profile.avatar_url}
+              alt={profile.display_name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-zinc-700 font-mono text-3xl font-bold">
+              {profile.display_name.substring(0, 2).toUpperCase()}
+            </span>
+          )}
         </div>
 
         <div className="flex-1 min-w-0">
@@ -117,11 +127,6 @@ export function ArtistProfile({ webid, onBack }: Props) {
             <span>
               <span className="text-zinc-100 font-bold">{profile.follower_count}</span> FOLLOWERS
             </span>
-            {profile.bio && (
-              <span className="text-zinc-500 truncate" title={profile.bio}>
-                {profile.bio}
-              </span>
-            )}
           </div>
 
           {user && !profile.is_self && (
@@ -143,10 +148,32 @@ export function ArtistProfile({ webid, onBack }: Props) {
           )}
 
           {profile.is_self && (
-            <div className="mt-4 text-[10px] font-mono text-zinc-600 tracking-widest">
-              [ THIS IS YOU ]
+            <div className="mt-4 flex items-center gap-3 text-[10px] font-mono tracking-widest">
+              <span className="text-zinc-600">[ THIS IS YOU ]</span>
+              <Link
+                to="/settings"
+                className="text-zinc-400 hover:text-[#e8a44a] border border-zinc-800 hover:border-[#e8a44a] px-2.5 py-1 transition-colors"
+              >
+                EDIT PROFILE
+              </Link>
             </div>
           )}
+
+          {/* ABOUT / Bio section */}
+          <div className="mt-5 pt-4 border-t border-zinc-800">
+            <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-2">
+              ABOUT
+            </div>
+            {profile.bio && profile.bio.trim() ? (
+              <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap max-w-2xl select-text">
+                {profile.bio}
+              </p>
+            ) : (
+              <p className="text-xs font-mono text-zinc-600">
+                No bio yet.
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
