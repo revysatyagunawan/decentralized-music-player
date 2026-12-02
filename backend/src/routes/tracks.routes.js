@@ -13,6 +13,10 @@ const listQuerySchema = z.object({
   sort: z.enum(['created_at:desc', 'created_at:asc', 'title:asc']).default('created_at:desc'),
 });
 
+const relatedQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(5),
+});
+
 const idParamSchema = z.object({ id: z.string().uuid() });
 
 router.get('/', optionalAuth, validate(listQuerySchema, 'query'), tracksController.listTracks);
@@ -29,6 +33,13 @@ router.post(
   optionalAuth,
   validate(idParamSchema, 'params'),
   tracksController.recordPlay,
+);
+router.get(
+  '/:id/related',
+  optionalAuth,
+  validate(idParamSchema, 'params'),
+  validate(relatedQuerySchema, 'query'),
+  tracksController.getRelatedTracks,
 );
 router.patch(
   '/:id',

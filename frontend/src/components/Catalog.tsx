@@ -8,14 +8,13 @@ interface Props {
   searchQuery: string;
 }
 
-
 export function Catalog({ searchQuery }: Props) {
   const navigate = useNavigate();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const { playTrack, currentTrack, isPlaying } = usePlayer();
+  const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayer();
 
   async function load() {
     setLoading(true);
@@ -137,10 +136,20 @@ export function Catalog({ searchQuery }: Props) {
                   )}
 
                   {canPlay && (
-                    <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                      <span className="text-white font-mono text-xs border border-white px-2 py-1">
+                    <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-2 transition-opacity">
+                      <span className="text-white font-mono text-xs border border-white px-2.5 py-1">
                         {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          addToQueue(t);
+                        }}
+                        className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2 py-0.5 tracking-widest transition-colors"
+                      >
+                        + QUEUE
+                      </button>
                     </div>
                   )}
 

@@ -78,6 +78,34 @@ export async function findDistinctGenres() {
   return rows.map((r) => r.genre);
 }
 
+export async function findRelatedByGenres(trackId, genres, limit = 5) {
+  const normalized = (genres || [])
+    .map((g) => g.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (normalized.length === 0) return [];
+
+  const { rows } = await pool.query(
+    `SELECT id, title, artist_name, owner_webid, cover_url, duration_seconds,
+            genre, stream_access, download_enabled, download_price_cents,
+            download_currency, audio_url, status, created_at
+     FROM tracks
+     WHERE id <> $1
+       AND deleted_at IS NULL
+       AND visibility = 'public'
+       AND status = 'available'
+       AND EXISTS (
+         SELECT 1
+         FROM unnest(genre) AS g
+         WHERE LOWER(TRIM(g)) = ANY($2::text[])
+       )
+     ORDER BY RANDOM()
+     LIMIT $3`,
+    [trackId, normalized, limit],
+  );
+  return rows;
+}
+
 export async function findByOwner(webid, limit = 50, offset = 0) {
   const { rows } = await pool.query(
     `SELECT id, title, artist_name, owner_webid, cover_url, duration_seconds,

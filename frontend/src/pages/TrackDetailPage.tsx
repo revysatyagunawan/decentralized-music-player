@@ -18,7 +18,7 @@ export function TrackDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { playTrack, currentTrack, isPlaying } = usePlayer();
+  const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayer();
   const [track, setTrack] = useState<Track | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,7 +102,12 @@ export function TrackDetailPage() {
           {/* Header: cover + info */}
           <div className="flex gap-6 mb-8">
             {/* Cover */}
-            <div className="w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+            <div
+              onClick={() => canPlay && handlePlay()}
+              className={`group relative w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden ${
+                canPlay ? 'cursor-pointer' : ''
+              }`}
+            >
               {track.cover_url ? (
                 <img
                   src={track.cover_url}
@@ -113,6 +118,24 @@ export function TrackDetailPage() {
                 <span className="text-zinc-700 font-mono text-5xl font-bold">
                   {track.title.substring(0, 2).toUpperCase()}
                 </span>
+              )}
+
+              {canPlay && (
+                <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-2 transition-opacity">
+                  <span className="text-white font-mono text-xs border border-white px-3 py-1">
+                    {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      addToQueue(track);
+                    }}
+                    className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2.5 py-0.5 tracking-widest transition-colors"
+                  >
+                    + QUEUE
+                  </button>
+                </div>
               )}
             </div>
 
@@ -145,15 +168,25 @@ export function TrackDetailPage() {
                 />
               </div>
 
-              {/* Play / Gating + Share */}
+              {/* Play / Gating + Queue + Share */}
               <div className="flex flex-wrap items-start gap-2">
                 {canPlay ? (
-                  <button
-                    onClick={handlePlay}
-                    className="text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
-                  >
-                    {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePlay}
+                      className="text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
+                    >
+                      {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addToQueue(track)}
+                      className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                    >
+                      + QUEUE
+                    </button>
+                  </>
                 ) : (
                   <div className="flex flex-col gap-2 items-start">
                     <div className="text-[11px] font-mono text-accent border border-accent px-4 py-2 tracking-widest">

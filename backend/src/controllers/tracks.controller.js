@@ -36,6 +36,20 @@ export async function listGenres(_req, res, next) {
   }
 }
 
+export async function getRelatedTracks(req, res, next) {
+  try {
+    const { limit } = req.query;
+    const tracks = await tracksService.getRelatedTracks(
+      req.params.id,
+      limit,
+      req.user,
+    );
+    ok(res, tracks, { total: tracks.length, limit });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getTrackById(req, res, next) {
   try {
     const track = await tracksService.getTrackById(req.params.id, req.user);

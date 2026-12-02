@@ -47,6 +47,14 @@ export async function listGenres() {
   return await trackRepo.findDistinctGenres();
 }
 
+export async function getRelatedTracks(id, limit, user) {
+  const track = await trackRepo.findById(id);
+  if (!track) throw errors.notFound('track_not_found', 'Track not found');
+
+  const rows = await trackRepo.findRelatedByGenres(id, track.genre, limit);
+  return await enrichTracks(rows, user);
+}
+
 export async function getTrackById(id, user) {
   const track = await trackRepo.findById(id);
   if (!track) throw errors.notFound('track_not_found', 'Track not found');
