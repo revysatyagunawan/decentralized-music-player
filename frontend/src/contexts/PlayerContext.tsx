@@ -25,6 +25,7 @@ interface PlayerContextValue {
   queueIndex: number;
   autoplay: boolean;
   playTrack: (track: Track, options?: PlayTrackOptions) => void;
+  playQueue: (tracks: Track[], startIndex?: number) => void;
   playNext: () => Promise<void>;
   playPrev: () => void;
   addToQueue: (track: Track) => void;
@@ -308,6 +309,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [loadAndPlayTrack],
   );
 
+  const playQueue = useCallback(
+    (tracks: Track[], startIndex = 0) => {
+      const playable = tracks.filter((t) => t.stream_allowed && t.audio_url);
+      if (playable.length === 0) return;
+
+      const idx = Math.max(0, Math.min(startIndex, playable.length - 1));
+      queueRef.current = playable;
+      queueIndexRef.current = idx;
+      setQueue(playable);
+      setQueueIndex(idx);
+      loadAndPlayTrack(playable[idx]);
+    },
+    [loadAndPlayTrack],
+  );
+
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrackRef.current) return;
@@ -390,6 +406,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         queueIndex,
         autoplay,
         playTrack,
+        playQueue,
         playNext,
         playPrev,
         addToQueue,

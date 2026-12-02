@@ -1,14 +1,15 @@
-import { useEffect, useState, FormEvent } from 'react';
+import { useEffect, useRef, useState, FormEvent } from 'react';
 import { Link, Outlet, useNavigate, useSearchParams, useLocation, NavLink } from 'react-router-dom';
 import { LoginButton } from '../LoginButton';
 import { GlobalPlayer } from '../player/GlobalPlayer';
 import { usePlayer } from '../../contexts/PlayerContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { api, Track } from '../../api';
+import { api, SearchSuggestion, Track } from '../../api';
 
 const MENU_ITEMS = [
   { to: '/', label: 'LIBRARY', end: true },
   { to: '/feed', label: 'FEED', end: false },
+  { to: '/playlists', label: 'PLAYLISTS', end: false },
   { to: '/dashboard', label: 'DASHBOARD', end: false },
 ];
 
@@ -17,7 +18,10 @@ export function Layout() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [inputValue, setInputValue] = useState(searchParams.get('q') || '');
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [showDropdown, setShowDropdown] = useState(false);
   const [recentPlays, setRecentPlays] = useState<Track[]>([]);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const { user } = useAuth();
   const { currentTrack, isPlaying, playTrack } = usePlayer();
 
@@ -49,8 +53,55 @@ export function Layout() {
     };
   }, [user]);
 
+  // Debounced search autocomplete (300ms)
+  useEffect(() => {
+    const trimmed = inputValue.trim();
+    if (!trimmed) {
+      setSuggestions([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.get(`/api/search/suggest?q=${encodeURIComponent(trimmed)}`);
+        if (!cancelled) {
+          const items: SearchSuggestion[] = res.data.data || [];
+          setSuggestions(items);
+          setShowDropdown(items.length > 0);
+        }
+      } catch {
+        if (!cancelled) {
+          setSuggestions([]);
+          setShowDropdown(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [inputValue]);
+
+  // Close suggestion dropdown on outside click
+  useEffect(() => {
+    function handleMouseDown(e: MouseEvent) {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, []);
+
   function handleSearch(e: FormEvent) {
     e.preventDefault();
+    setShowDropdown(false);
     const trimmed = inputValue.trim();
     if (trimmed) navigate(`/?q=${encodeURIComponent(trimmed)}`);
     else navigate('/');
@@ -58,7 +109,18 @@ export function Layout() {
 
   function clearSearch() {
     setInputValue('');
+    setSuggestions([]);
+    setShowDropdown(false);
     navigate('/');
+  }
+
+  function handleSelectSuggestion(item: SearchSuggestion) {
+    setShowDropdown(false);
+    if (item.type === 'track') {
+      navigate(`/tracks/${item.id}`);
+    } else {
+      navigate(`/artists/${encodeURIComponent(item.webid)}`);
+    }
   }
 
   const showSearch = location.pathname === '/';
@@ -99,30 +161,64 @@ export function Layout() {
 
         <div className="flex items-center gap-3">
           {showSearch && (
-            <form onSubmit={handleSearch} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder="SEARCH..."
-                className="bg-transparent border border-zinc-800 text-xs font-mono px-3 py-1.5 w-48 outline-none focus:border-zinc-400 text-zinc-200 placeholder:text-zinc-700"
-              />
-              <button
-                type="submit"
-                className="text-[10px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-3 py-1.5 transition-colors font-bold tracking-widest"
-              >
-                FIND
-              </button>
-              {showClear && (
+            <div ref={searchContainerRef} className="relative">
+              <form onSubmit={handleSearch} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setShowDropdown(false);
+                    }
+                  }}
+                  placeholder="SEARCH..."
+                  className="bg-transparent border border-zinc-800 text-xs font-mono px-3 py-1.5 w-52 outline-none focus:border-zinc-400 text-zinc-200 placeholder:text-zinc-700"
+                />
                 <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="text-[10px] font-mono text-zinc-500 hover:text-accent px-2 py-1 transition-colors"
+                  type="submit"
+                  className="text-[10px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-3 py-1.5 transition-colors font-bold tracking-widest"
                 >
-                  X
+                  FIND
                 </button>
+                {showClear && (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    className="text-[10px] font-mono text-zinc-500 hover:text-accent px-2 py-1 transition-colors"
+                  >
+                    X
+                  </button>
+                )}
+              </form>
+
+              {showDropdown && suggestions.length > 0 && (
+                <div className="absolute top-full left-0 w-72 mt-1 bg-zinc-950 border border-zinc-700 z-50">
+                  {suggestions.map((item, idx) => (
+                    <button
+                      key={item.type === 'track' ? `t-${item.id}` : `a-${item.webid}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectSuggestion(item)}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-zinc-900 transition-colors ${
+                        idx < suggestions.length - 1 ? 'border-b border-zinc-800' : ''
+                      }`}
+                    >
+                      <span className="text-xs text-zinc-100 truncate font-sans">
+                        {item.label}
+                      </span>
+                      <span
+                        className={`text-[9px] font-mono tracking-widest shrink-0 ${
+                          item.type === 'track' ? 'text-accent' : 'text-zinc-500'
+                        }`}
+                      >
+                        [{item.type.toUpperCase()}]
+                      </span>
+                    </button>
+                  ))}
+                </div>
               )}
-            </form>
+            </div>
           )}
           <LoginButton />
         </div>

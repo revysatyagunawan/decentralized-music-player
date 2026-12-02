@@ -7,6 +7,7 @@ import { useToast } from '../contexts/ToastContext';
 import { LikeButton } from '../components/LikeButton';
 import { CommentList } from '../components/comments/CommentList';
 import { CommentForm } from '../components/comments/CommentForm';
+import { AddToPlaylistModal } from '../components/AddToPlaylistModal';
 
 function formatDuration(sec: number | null): string {
   if (!sec) return '--:--';
@@ -21,6 +22,7 @@ export function TrackDetailPage() {
   const { playTrack, addToQueue, currentTrack, isPlaying } = usePlayer();
   const [track, setTrack] = useState<Track | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -120,11 +122,13 @@ export function TrackDetailPage() {
                 </span>
               )}
 
-              {canPlay && (
-                <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-2 transition-opacity">
+              <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1.5 transition-opacity">
+                {canPlay && (
                   <span className="text-white font-mono text-xs border border-white px-3 py-1">
                     {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
                   </span>
+                )}
+                {canPlay && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -135,8 +139,18 @@ export function TrackDetailPage() {
                   >
                     + QUEUE
                   </button>
-                </div>
-              )}
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowPlaylistModal(true);
+                  }}
+                  className="text-zinc-200 hover:bg-accent hover:border-accent hover:text-white font-mono text-[10px] border border-zinc-500 px-2.5 py-0.5 tracking-widest transition-colors"
+                >
+                  + PLAYLIST
+                </button>
+              </div>
             </div>
 
             {/* Info */}
@@ -168,7 +182,7 @@ export function TrackDetailPage() {
                 />
               </div>
 
-              {/* Play / Gating + Queue + Share */}
+              {/* Play / Gating + Queue + Playlist + Share */}
               <div className="flex flex-wrap items-start gap-2">
                 {canPlay ? (
                   <>
@@ -209,6 +223,14 @@ export function TrackDetailPage() {
 
                 <button
                   type="button"
+                  onClick={() => setShowPlaylistModal(true)}
+                  className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                >
+                  + PLAYLIST
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleShare}
                   className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
                 >
@@ -232,6 +254,13 @@ export function TrackDetailPage() {
           </div>
         </div>
       </div>
+
+      {showPlaylistModal && (
+        <AddToPlaylistModal
+          track={track}
+          onClose={() => setShowPlaylistModal(false)}
+        />
+      )}
     </div>
   );
 }

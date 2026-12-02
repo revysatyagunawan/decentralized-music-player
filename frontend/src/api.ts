@@ -49,3 +49,25 @@ export interface Comment {
   created_at: string;
   is_owner: boolean;
 }
+
+export type SearchSuggestion =
+  | { type: 'track'; id: string; label: string }
+  | { type: 'artist'; webid: string; label: string };
+
+export interface Playlist {
+  id: string;
+  owner_id: string;
+  owner_webid: string;
+  owner_name?: string | null;
+  name: string;
+  description: string | null;
+  visibility: 'private' | 'public' | 'unlisted';
+  track_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlaylistDetail extends Playlist {
+  is_owner: boolean;
+  tracks: Track[];
+}

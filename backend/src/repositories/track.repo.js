@@ -106,6 +106,55 @@ export async function findRelatedByGenres(trackId, genres, limit = 5) {
   return rows;
 }
 
+export async function suggest(query, limit = 5) {
+  const pattern = `%${query}%`;
+
+  const [trackRes, artistRes] = await Promise.all([
+    pool.query(
+      `SELECT DISTINCT ON (LOWER(title)) id, title AS label
+       FROM tracks
+       WHERE deleted_at IS NULL
+         AND visibility = 'public'
+         AND status = 'available'
+         AND title ILIKE $1
+       ORDER BY LOWER(title), created_at DESC
+       LIMIT $2`,
+      [pattern, limit],
+    ),
+    pool.query(
+      `SELECT DISTINCT ON (owner_webid, LOWER(artist_name)) owner_webid AS webid, artist_name AS label
+       FROM tracks
+       WHERE deleted_at IS NULL
+         AND visibility = 'public'
+         AND status = 'available'
+         AND artist_name ILIKE $1
+       ORDER BY owner_webid, LOWER(artist_name), created_at DESC
+       LIMIT $2`,
+      [pattern, limit],
+    ),
+  ]);
+
+  const tracks = trackRes.rows.map((r) => ({
+    type: 'track',
+    id: r.id,
+    label: r.label,
+  }));
+  const artists = artistRes.rows.map((r) => ({
+    type: 'artist',
+    webid: r.webid,
+    label: r.label,
+  }));
+
+  const combined = [];
+  let ti = 0;
+  let ai = 0;
+  while (combined.length < limit && (ti < tracks.length || ai < artists.length)) {
+    if (ti < tracks.length) combined.push(tracks[ti++]);
+    if (combined.length < limit && ai < artists.length) combined.push(artists[ai++]);
+  }
+  return combined;
+}
+
 export async function findByOwner(webid, limit = 50, offset = 0) {
   const { rows } = await pool.query(
     `SELECT id, title, artist_name, owner_webid, cover_url, duration_seconds,

@@ -22,7 +22,7 @@ function enrichStream(track, user) {
   };
 }
 
-async function enrichTracks(tracks, user) {
+export async function enrichTracks(tracks, user) {
   const withStream = tracks.map((t) => enrichStream(t, user));
   return await likeService.enrichTracksWithLikes(withStream, user);
 }
@@ -67,6 +67,12 @@ export async function searchTracks({ q, limit, offset }, user) {
   if (trimmed.length < 1) throw errors.validation({ reason: 'query_required' });
   const rows = await trackRepo.search(trimmed, limit, offset);
   return await enrichTracks(rows, user);
+}
+
+export async function suggestSearch(q) {
+  const trimmed = (q || '').trim();
+  if (trimmed.length < 1) return [];
+  return await trackRepo.suggest(trimmed, 5);
 }
 
 function parseDuration(iso) {

@@ -69,6 +69,16 @@ export async function searchTracks(req, res, next) {
   }
 }
 
+export async function suggestSearch(req, res, next) {
+  try {
+    const { q } = req.query;
+    const suggestions = await tracksService.suggestSearch(q);
+    ok(res, suggestions);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function syncTrack(req, res, next) {
   try {
     const { pod_resource_url } = req.body;
