@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
-    @apply bg-zinc-950 text-zinc-50 font-sans h-screen overflow-hidden;
+    @apply bg-zinc-950 text-zinc-50 font-sans overflow-x-hidden;
+    height: 100dvh;
+    overflow-y: hidden;
   }
 
   ::-webkit-scrollbar {

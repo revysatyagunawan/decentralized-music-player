@@ -35,10 +35,12 @@ export function LikeButton({ trackId, likeCount, isLiked, onUpdate }: Props) {
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={!user || loading}
       className={`
-        text-[9px] font-mono transition-colors
+        min-h-[32px] md:min-h-0 px-1.5 -mx-1.5 inline-flex items-center gap-0.5
+        text-[10px] md:text-[9px] font-mono transition-colors shrink-0
         ${isLiked ? 'text-accent' : 'text-zinc-600 hover:text-zinc-400'}
         ${!user ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}
       `}

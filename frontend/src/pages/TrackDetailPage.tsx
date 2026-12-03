@@ -99,26 +99,27 @@ export function TrackDetailPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="h-8 border-b border-zinc-800 flex items-center px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
+    <div className="flex flex-col h-full min-w-0">
+      <div className="min-h-[36px] md:h-8 border-b border-zinc-800 flex items-center px-3 md:px-4 text-[10px] font-mono text-zinc-500 tracking-widest shrink-0">
         TRACK DETAIL
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="p-6">
+        <div className="p-4 md:p-6">
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="text-[10px] font-mono text-zinc-500 hover:text-accent mb-6 transition-colors"
+            className="min-h-[44px] md:min-h-0 inline-flex items-center text-[11px] md:text-[10px] font-mono text-zinc-500 hover:text-accent mb-4 md:mb-6 transition-colors"
           >
             ← BACK
           </button>
 
-          {/* Header: cover + info */}
-          <div className="flex gap-6 mb-8">
+          {/* Header: stacked vertically on Mobile, side-by-side on md+ */}
+          <div className="flex flex-col md:flex-row gap-5 md:gap-6 mb-6 md:mb-8">
             {/* Cover */}
             <div
               onClick={() => canPlay && handlePlay()}
-              className={`group relative w-48 h-48 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden ${
+              className={`group relative w-full max-w-[260px] mx-auto md:mx-0 md:w-48 md:h-48 aspect-square bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden ${
                 canPlay ? 'cursor-pointer' : ''
               }`}
             >
@@ -134,7 +135,7 @@ export function TrackDetailPage() {
                 </span>
               )}
 
-              <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1.5 transition-opacity">
+              <div className="hidden md:flex absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex-col items-center justify-center gap-1.5 transition-opacity">
                 {canPlay && (
                   <span className="text-white font-mono text-xs border border-white px-3 py-1">
                     {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
@@ -167,27 +168,27 @@ export function TrackDetailPage() {
 
             {/* Info */}
             <div className="flex-1 min-w-0 flex flex-col">
-              <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-2">
+              <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-1.5 md:mb-2">
                 TRACK
               </div>
-              <h1 className="text-2xl font-bold text-zinc-100 mb-1 leading-tight">
+              <h1 className="text-xl md:text-2xl font-bold text-zinc-100 mb-1 leading-tight break-words">
                 {track.title}
               </h1>
 
               <Link
                 to={`/artists/${encodeURIComponent(track.owner_webid)}`}
-                className="text-sm text-zinc-400 hover:text-accent transition-colors mb-33 inline-block"
+                className="text-sm text-zinc-400 hover:text-accent transition-colors mb-3 inline-block truncate"
               >
                 {track.artist_name}
               </Link>
 
               {track.description && (
-                <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap mb-4 max-w-2xl select-text">
+                <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap break-words mb-4 max-w-2xl select-text">
                   {track.description}
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-zinc-500 mb-6">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] font-mono text-zinc-500 mb-5 md:mb-6">
                 <span>{(track.genre?.[0] || 'UNKNOWN').toUpperCase()}</span>
                 <span>·</span>
                 <span>{formatDuration(track.duration_seconds)}</span>
@@ -213,34 +214,34 @@ export function TrackDetailPage() {
               </div>
 
               {/* Play / Gating + Queue + Playlist + Share */}
-              <div className="flex flex-wrap items-start gap-2">
+              <div className="flex flex-wrap items-stretch sm:items-start gap-2">
                 {canPlay ? (
                   <>
                     <button
                       type="button"
                       onClick={handlePlay}
-                      className="text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-6 py-2 font-bold tracking-widest transition-colors"
+                      className="min-h-[44px] text-[11px] font-mono bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white px-5 md:px-6 py-2 font-bold tracking-widest transition-colors"
                     >
                       {isCurrent && isPlaying ? '|| PAUSE' : '> PLAY'}
                     </button>
                     <button
                       type="button"
                       onClick={() => addToQueue(track)}
-                      className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                      className="min-h-[44px] text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
                     >
                       + QUEUE
                     </button>
                   </>
                 ) : (
-                  <div className="flex flex-col gap-2 items-start">
-                    <div className="text-[11px] font-mono text-accent border border-accent px-4 py-2 tracking-widest">
+                  <div className="flex flex-col gap-2 items-start w-full sm:w-auto">
+                    <div className="text-[11px] font-mono text-accent border border-accent px-4 py-2.5 tracking-widest">
                       {track.stream_access === 'login_required'
                         ? 'LOGIN REQUIRED TO PLAY'
                         : 'PURCHASE REQUIRED TO PLAY'}
                     </div>
                     {!user && track.stream_access === 'login_required' && (
                       <div className="text-[10px] font-mono text-zinc-600">
-                        Login via the header to unlock this track.
+                        Login via the menu to unlock this track.
                       </div>
                     )}
                     {track.stream_access === 'paid' && (
@@ -254,7 +255,7 @@ export function TrackDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowPlaylistModal(true)}
-                  className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                  className="min-h-[44px] text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
                 >
                   + PLAYLIST
                 </button>
@@ -262,7 +263,7 @@ export function TrackDetailPage() {
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
+                  className="min-h-[44px] text-[11px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:text-accent px-4 py-2 font-bold tracking-widest transition-colors"
                 >
                   SHARE
                 </button>
@@ -272,17 +273,17 @@ export function TrackDetailPage() {
 
           {/* Credits */}
           {creditEntries.length > 0 && (
-            <div className="border-t border-zinc-800 pt-6 mb-8">
+            <div className="border-t border-zinc-800 pt-5 md:pt-6 mb-6 md:mb-8">
               <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-3">
                 CREDITS
               </div>
               <div className="border border-zinc-800 bg-zinc-800 gap-px grid grid-cols-1 sm:grid-cols-3">
                 {creditEntries.map((entry) => (
-                  <div key={entry.label} className="p-3 bg-zinc-950">
+                  <div key={entry.label} className="p-3 bg-zinc-950 min-w-0">
                     <div className="text-[9px] font-mono text-zinc-500 tracking-widest mb-1">
                       {entry.label}
                     </div>
-                    <div className="text-xs font-mono text-zinc-200 select-text">
+                    <div className="text-xs font-mono text-zinc-200 break-words select-text">
                       {entry.value}
                     </div>
                   </div>
@@ -293,12 +294,12 @@ export function TrackDetailPage() {
 
           {/* Lyrics (collapsible) */}
           {track.lyrics && (
-            <div className="border-t border-zinc-800 pt-6 mb-8">
+            <div className="border-t border-zinc-800 pt-5 md:pt-6 mb-6 md:mb-8">
               <details className="border border-zinc-800 bg-zinc-950">
-                <summary className="cursor-pointer px-4 py-3 text-[10px] font-mono font-bold text-zinc-300 hover:text-[#e8a44a] tracking-widest select-none transition-colors">
+                <summary className="min-h-[44px] flex items-center cursor-pointer px-4 py-3 text-[10px] font-mono font-bold text-zinc-300 hover:text-[#e8a44a] tracking-widest select-none transition-colors">
                   LYRICS
                 </summary>
-                <div className="border-t border-zinc-800 px-4 py-4 text-xs font-mono text-zinc-300 whitespace-pre-wrap leading-relaxed select-text">
+                <div className="border-t border-zinc-800 px-4 py-4 text-xs font-mono text-zinc-300 whitespace-pre-wrap break-words leading-relaxed select-text">
                   {track.lyrics}
                 </div>
               </details>
@@ -306,7 +307,7 @@ export function TrackDetailPage() {
           )}
 
           {/* Comments */}
-          <div className="border-t border-zinc-800 pt-6">
+          <div className="border-t border-zinc-800 pt-5 md:pt-6">
             <div className="text-[10px] font-mono text-zinc-500 tracking-widest mb-4">
               COMMENTS ({comments.length})
             </div>

@@ -97,14 +97,14 @@ export function AddToPlaylistModal({ track, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-zinc-950 border border-zinc-700 w-full max-w-md max-h-[85vh] flex flex-col"
+        className="bg-zinc-950 border border-zinc-700 w-full max-w-md max-h-[85dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between shrink-0">
+        <div className="px-4 py-2 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <div className="text-[10px] font-mono text-zinc-500 tracking-widest">
               ADD TO PLAYLIST
@@ -116,7 +116,8 @@ export function AddToPlaylistModal({ track, onClose }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="text-zinc-500 hover:text-accent font-mono text-xs px-1"
+            aria-label="Close modal"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-500 hover:text-accent font-mono text-xs shrink-0"
           >
             X
           </button>
@@ -161,7 +162,7 @@ export function AddToPlaylistModal({ track, onClose }: Props) {
                           type="button"
                           onClick={() => handleAdd(p)}
                           disabled={busyId === p.id}
-                          className="shrink-0 text-[10px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-30 px-2.5 py-1 tracking-widest transition-colors"
+                          className="shrink-0 min-h-[44px] sm:min-h-[32px] text-[10px] font-mono border border-zinc-800 text-zinc-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-30 px-3 sm:px-2.5 py-1 tracking-widest transition-colors"
                         >
                           {busyId === p.id ? '...' : '+ ADD'}
                         </button>
@@ -185,15 +186,15 @@ export function AddToPlaylistModal({ track, onClose }: Props) {
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Playlist name (e.g. Late Night)"
                   required
-                  className="w-full bg-transparent border border-zinc-800 text-xs px-2.5 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
+                  className="w-full min-h-[44px] sm:min-h-[36px] bg-transparent border border-zinc-800 text-sm sm:text-xs px-2.5 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <select
                     value={newVisibility}
                     onChange={(e) =>
                       setNewVisibility(e.target.value as 'private' | 'public' | 'unlisted')
                     }
-                    className="bg-zinc-950 border border-zinc-800 text-[10px] font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-300"
+                    className="min-h-[44px] sm:min-h-[36px] bg-zinc-950 border border-zinc-800 text-xs sm:text-[10px] font-mono px-2.5 py-1.5 outline-none focus:border-zinc-400 text-zinc-300"
                   >
                     <option value="private">PRIVATE</option>
                     <option value="public">PUBLIC</option>
@@ -202,7 +203,7 @@ export function AddToPlaylistModal({ track, onClose }: Props) {
                   <button
                     type="submit"
                     disabled={creating || !newName.trim()}
-                    className="flex-1 bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 disabled:cursor-not-allowed text-[10px] font-bold font-mono py-1.5 tracking-widest transition-colors"
+                    className="flex-1 min-h-[44px] sm:min-h-[36px] bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 disabled:cursor-not-allowed text-[10px] font-bold font-mono py-2 tracking-widest transition-colors"
                   >
                     {creating ? 'CREATING...' : 'CREATE & ADD'}
                   </button>

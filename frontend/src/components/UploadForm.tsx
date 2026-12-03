@@ -110,7 +110,7 @@ export function UploadForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
       <div>
         <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
           TITLE
@@ -120,11 +120,11 @@ export function UploadForm() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
-          className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+          className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-sm md:text-xs px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100"
         />
       </div>
 
-      <div className="text-[10px] font-mono text-zinc-500">
+      <div className="text-[10px] font-mono text-zinc-500 truncate">
         ARTIST: {user.display_name}
       </div>
 
@@ -136,7 +136,7 @@ export function UploadForm() {
           type="text"
           value={genre}
           onChange={(e) => setGenre(e.target.value)}
-          className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+          className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-sm md:text-xs px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100"
         />
       </div>
 
@@ -150,7 +150,7 @@ export function UploadForm() {
           rows={3}
           maxLength={5000}
           placeholder="Track liner notes, context, gear..."
-          className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700 resize-y"
+          className="w-full bg-transparent border border-zinc-800 text-sm md:text-xs px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700 resize-y"
         />
       </div>
 
@@ -162,7 +162,7 @@ export function UploadForm() {
           type="date"
           value={datePublished}
           onChange={(e) => setDatePublished(e.target.value)}
-          className="w-full bg-transparent border border-zinc-800 text-xs font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+          className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-xs font-mono px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100"
         />
       </div>
 
@@ -170,7 +170,7 @@ export function UploadForm() {
         <button
           type="button"
           onClick={() => setShowAdvanced((prev) => !prev)}
-          className="w-full text-left text-[10px] font-mono font-bold tracking-widest border border-zinc-800 px-2.5 py-2 text-zinc-400 hover:border-[#e8a44a] hover:text-[#e8a44a] transition-colors"
+          className="w-full min-h-[44px] text-left text-[10px] font-mono font-bold tracking-widest border border-zinc-800 px-3 py-2 text-zinc-400 hover:border-[#e8a44a] hover:text-[#e8a44a] transition-colors"
         >
           {showAdvanced ? '[ - ADVANCED METADATA ]' : '[ + ADVANCED METADATA ]'}
         </button>
@@ -187,7 +187,7 @@ export function UploadForm() {
                 rows={4}
                 maxLength={20000}
                 placeholder="Optional song lyrics..."
-                className="w-full bg-transparent border border-zinc-800 text-xs font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700 resize-y"
+                className="w-full bg-transparent border border-zinc-800 text-sm md:text-xs font-mono px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700 resize-y"
               />
             </div>
 
@@ -201,7 +201,7 @@ export function UploadForm() {
                 onChange={(e) => setIsrcCode(e.target.value)}
                 maxLength={12}
                 placeholder="e.g. USRC17607839"
-                className="w-full bg-transparent border border-zinc-800 text-xs font-mono px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
+                className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-xs font-mono px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100 placeholder:text-zinc-700"
               />
             </div>
 
@@ -214,7 +214,7 @@ export function UploadForm() {
                 value={composer}
                 onChange={(e) => setComposer(e.target.value)}
                 maxLength={200}
-                className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+                className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-sm md:text-xs px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100"
               />
             </div>
 
@@ -227,7 +227,7 @@ export function UploadForm() {
                 value={lyricist}
                 onChange={(e) => setLyricist(e.target.value)}
                 maxLength={200}
-                className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+                className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-sm md:text-xs px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100"
               />
             </div>
 
@@ -240,7 +240,7 @@ export function UploadForm() {
                 value={producer}
                 onChange={(e) => setProducer(e.target.value)}
                 maxLength={200}
-                className="w-full bg-transparent border border-zinc-800 text-xs px-2 py-1.5 outline-none focus:border-zinc-400 text-zinc-100"
+                className="w-full min-h-[44px] md:min-h-[36px] bg-transparent border border-zinc-800 text-sm md:text-xs px-2.5 py-2 outline-none focus:border-zinc-400 text-zinc-100"
               />
             </div>
           </div>
@@ -251,7 +251,7 @@ export function UploadForm() {
         <label className="text-[10px] font-mono text-zinc-500 block mb-1 tracking-widest">
           AUDIO FILE (MP3)
         </label>
-        <label className="block border border-zinc-800 hover:border-zinc-700 p-3 cursor-pointer text-center text-[11px] font-mono text-zinc-400 transition-colors">
+        <label className="min-h-[48px] border border-zinc-800 hover:border-zinc-700 px-3 py-3 cursor-pointer text-center text-[11px] font-mono text-zinc-400 transition-colors flex items-center justify-center min-w-0">
           <input
             type="file"
             accept="audio/mpeg"
@@ -259,7 +259,7 @@ export function UploadForm() {
             required
             className="hidden"
           />
-          {file ? file.name : '[ CHOOSE FILE ]'}
+          <span className="truncate">{file ? file.name : '[ CHOOSE FILE ]'}</span>
         </label>
       </div>
 
@@ -272,13 +272,13 @@ export function UploadForm() {
             <button
               type="button"
               onClick={() => setCoverFile(null)}
-              className="text-[10px] font-mono text-zinc-500 hover:text-accent transition-colors"
+              className="min-h-[32px] px-1 text-[10px] font-mono text-zinc-500 hover:text-accent transition-colors"
             >
               [ CLEAR ]
             </button>
           )}
         </div>
-        <div className="flex items-stretch gap-3">
+        <div className="flex items-stretch gap-3 min-w-0">
           {coverPreview && (
             <div className="w-12 h-12 border border-zinc-800 bg-zinc-900 shrink-0 overflow-hidden">
               <img
@@ -288,14 +288,14 @@ export function UploadForm() {
               />
             </div>
           )}
-          <label className="flex-1 border border-zinc-800 hover:border-zinc-700 p-3 cursor-pointer text-center text-[11px] font-mono text-zinc-400 transition-colors flex items-center justify-center">
+          <label className="flex-1 min-w-0 min-h-[48px] border border-zinc-800 hover:border-zinc-700 px-3 py-3 cursor-pointer text-center text-[11px] font-mono text-zinc-400 transition-colors flex items-center justify-center">
             <input
               type="file"
               accept="image/*"
               onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
               className="hidden"
             />
-            {coverFile ? coverFile.name : '[ CHOOSE COVER ]'}
+            <span className="truncate">{coverFile ? coverFile.name : '[ CHOOSE COVER ]'}</span>
           </label>
         </div>
       </div>
@@ -303,14 +303,14 @@ export function UploadForm() {
       <button
         type="submit"
         disabled={loading}
-        className="mt-2 bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold font-mono py-2 tracking-widest transition-colors"
+        className="mt-2 min-h-[44px] bg-zinc-50 text-zinc-950 hover:bg-accent hover:text-white disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold font-mono py-2.5 tracking-widest transition-colors"
       >
         {loading ? 'WORKING...' : 'PUBLISH'}
       </button>
 
       {status && (
         <div
-          className={`text-[10px] font-mono px-2 py-2 border leading-tight ${
+          className={`text-[10px] font-mono px-2.5 py-2 border leading-tight break-words ${
             status.type === 'error'
               ? 'border-accent text-accent bg-accent/5'
               : status.type === 'success'

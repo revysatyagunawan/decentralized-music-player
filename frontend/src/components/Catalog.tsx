@@ -65,14 +65,14 @@ export function Catalog({ searchQuery }: Props) {
     : tracks;
 
   return (
-    <div>
-      {/* Genre filter bar */}
+    <div className="w-full min-w-0">
+      {/* Genre filter bar: horizontal scroll on mobile, wrap on md+ */}
       {genres.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 mb-4 pb-3 border-b border-zinc-800">
+        <div className="flex overflow-x-auto md:flex-wrap items-center gap-1.5 mb-4 pb-3 border-b border-zinc-800">
           <button
             type="button"
             onClick={() => setSelectedGenre(null)}
-            className={`text-[10px] font-mono tracking-widest px-2.5 py-1 border transition-colors ${
+            className={`shrink-0 min-h-[44px] md:min-h-[32px] text-[10px] font-mono tracking-widest px-3 md:px-2.5 py-1 border transition-colors ${
               selectedGenre === null
                 ? 'bg-accent text-white border-accent font-bold'
                 : 'bg-transparent text-zinc-400 border-zinc-800 hover:border-zinc-500 hover:text-zinc-100'
@@ -87,7 +87,7 @@ export function Catalog({ searchQuery }: Props) {
                 key={g}
                 type="button"
                 onClick={() => setSelectedGenre(active ? null : g)}
-                className={`text-[10px] font-mono tracking-widest px-2.5 py-1 border transition-colors ${
+                className={`shrink-0 min-h-[44px] md:min-h-[32px] text-[10px] font-mono tracking-widest px-3 md:px-2.5 py-1 border transition-colors ${
                   active
                     ? 'bg-accent text-white border-accent font-bold'
                     : 'bg-transparent text-zinc-400 border-zinc-800 hover:border-zinc-500 hover:text-zinc-100'
@@ -109,7 +109,7 @@ export function Catalog({ searchQuery }: Props) {
             : 'NO TRACKS FOUND.'}
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 md:gap-3">
           {filteredTracks.map((t) => {
             const isCurrent = currentTrack?.id === t.id;
             const canPlay = t.stream_allowed && t.audio_url;
@@ -119,9 +119,9 @@ export function Catalog({ searchQuery }: Props) {
                 key={t.id}
                 onClick={() => canPlay && playTrack(t)}
                 className={`
-                  group flex flex-col border p-1 transition-colors
+                  group flex flex-col border p-1.5 md:p-1 min-w-0 transition-colors
                   ${canPlay ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}
-                  ${isCurrent ? 'bg-zinc-900/50 border-zinc-700' : 'border-transparent hover:border-zinc-700'}
+                  ${isCurrent ? 'bg-zinc-900/50 border-zinc-700' : 'border-zinc-900 md:border-transparent hover:border-zinc-700'}
                 `}
               >
                 <div className="w-full aspect-square bg-zinc-900 border border-zinc-800 relative flex items-center justify-center overflow-hidden">
@@ -132,12 +132,13 @@ export function Catalog({ searchQuery }: Props) {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-zinc-700 font-mono text-3xl font-bold">
+                    <span className="text-zinc-700 font-mono text-2xl sm:text-3xl font-bold">
                       {t.title.substring(0, 2).toUpperCase()}
                     </span>
                   )}
 
-                  <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1.5 transition-opacity">
+                  {/* Desktop hover overlay */}
+                  <div className="hidden md:flex absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 flex-col items-center justify-center gap-1.5 transition-opacity">
                     {canPlay && (
                       <span className="text-white font-mono text-xs border border-white px-2.5 py-1">
                         {isCurrent && isPlaying ? 'PAUSE' : 'PLAY'}
@@ -174,13 +175,14 @@ export function Catalog({ searchQuery }: Props) {
                   )}
                 </div>
 
-                <div className="mt-2 flex flex-col">
+                <div className="mt-2 flex flex-col min-w-0">
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/tracks/${t.id}`);
                     }}
-                    className={`font-bold text-xs leading-tight truncate text-left hover:text-accent transition-colors ${
+                    className={`font-bold text-xs leading-tight truncate text-left hover:text-accent transition-colors py-0.5 ${
                       isCurrent ? 'text-accent' : 'text-zinc-100'
                     }`}
                     title={t.title}
@@ -188,30 +190,59 @@ export function Catalog({ searchQuery }: Props) {
                     {t.title}
                   </button>
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/artists/${encodeURIComponent(t.owner_webid)}`);
                     }}
-                    className="text-[11px] text-zinc-400 truncate mt-0.5 text-left hover:text-accent transition-colors"
+                    className="text-[11px] text-zinc-400 truncate text-left hover:text-accent transition-colors py-0.5"
                   >
                     {t.artist_name}
                   </button>
-                  <div className="flex justify-between items-center mt-1 font-mono text-[9px] text-zinc-600">
-                    <div className="flex items-center gap-2">
+                  <div className="flex justify-between items-center gap-1 mt-1 font-mono text-[9px] text-zinc-600 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <LikeButton
                         trackId={t.id}
                         likeCount={t.like_count}
                         isLiked={t.is_liked}
                         onUpdate={(c, l) => handleLikeUpdate(t.id, c, l)}
                       />
-                      <span>·</span>
-                      <span>{(t.genre?.[0] || 'UNKNOWN').toUpperCase()}</span>
+                      <span className="shrink-0">·</span>
+                      <span className="truncate">
+                        {(t.genre?.[0] || 'UNKNOWN').toUpperCase()}
+                      </span>
                     </div>
-                    <span>
+                    <span className="shrink-0">
                       {t.duration_seconds
                         ? `${Math.floor(t.duration_seconds / 60)}:${String(t.duration_seconds % 60).padStart(2, '0')}`
                         : '--:--'}
                     </span>
+                  </div>
+
+                  {/* Mobile touch actions (no hover on mobile) */}
+                  <div className="flex md:hidden items-center gap-1 mt-2">
+                    {canPlay && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          addToQueue(t);
+                        }}
+                        className="flex-1 min-h-[36px] border border-zinc-800 text-zinc-400 active:border-accent active:text-accent font-mono text-[9px] tracking-widest transition-colors"
+                      >
+                        + QUEUE
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPlaylistModalTrack(t);
+                      }}
+                      className="flex-1 min-h-[36px] border border-zinc-800 text-zinc-400 active:border-accent active:text-accent font-mono text-[9px] tracking-widest transition-colors"
+                    >
+                      + LIST
+                    </button>
                   </div>
                 </div>
               </div>
